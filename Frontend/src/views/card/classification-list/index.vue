@@ -32,7 +32,7 @@
       index
       selection
       border
-      control-width="240px"
+      control-width="330px"
       :is-loading="isLoading"
       :data="list"
       :page="page"
@@ -51,6 +51,7 @@
     >
       <template #control="{ scope }">
         <el-link class="row-control-item" :class="$store.state.app.size" type="primary" :underline="false" @click="view(scope.row)">关联</el-link>
+        <el-link class="row-control-item" :class="$store.state.app.size" type="primary" :underline="false" icon="el-icon-view" @click="openLimits(scope.row)">限制條件</el-link>
         <el-link class="row-control-item" :class="$store.state.app.size" type="primary" :underline="false" icon="el-icon-gift" @click="openBonus(scope.row)">額外獎勵</el-link>
         <el-link
           class="row-control-item"
@@ -127,6 +128,56 @@
         <el-button @click="show = false">取消</el-button>
         <el-button type="primary" :loading="isLoadSub" @click="submit">确定</el-button>
       </span>
+    </el-dialog>
+
+    <el-dialog
+      title="卡池限制條件"
+      :visible.sync="limitDialog"
+      :width="device === 'desktop' ? '720px' : '100%'"
+      @closed="limitRow = null"
+    >
+      <div v-if="limitRow" class="limit-detail">
+        <div class="limit-detail-name">{{ limitRow.card_sort_name }}</div>
+        <el-descriptions :column="1" border size="small">
+          <el-descriptions-item label="抽取上限">
+            <span v-if="Number(limitRow.draw_limit_per_user) <= 0" class="limit-none">∞ 無限</span>
+            <span v-else>{{ limitRow.draw_limit_per_user }} 次</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="每日抽取上限">
+            <span v-if="Number(limitRow.daily_draw_limit) <= 0" class="limit-none">∞ 無限</span>
+            <span v-else>{{ limitRow.daily_draw_limit }} 次/日</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="會員等級限制">
+            <span v-if="!levelLimitList(limitRow).length" class="limit-none">∞ 不限制</span>
+            <span v-else>
+              <span v-for="(lv, idx) in levelLimitList(limitRow)" :key="lv.member_id">
+                {{ lv.name }}（{{ Number(lv.draw_limit) > 0 ? lv.draw_limit + ' 張' : '不限' }}）<span v-if="idx < levelLimitList(limitRow).length - 1">、</span>
+              </span>
+            </span>
+          </el-descriptions-item>
+          <el-descriptions-item label="每日充值限定">
+            <span v-if="Number(limitRow.unlock_daily_recharge) <= 0" class="limit-none">不限制</span>
+            <span v-else>當日充值滿 ${{ money(limitRow.unlock_daily_recharge) }} 才可抽取</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="每日消費限定">
+            <span v-if="Number(limitRow.unlock_daily_consume) <= 0" class="limit-none">不限制</span>
+            <span v-else>當日消費滿 ${{ money(limitRow.unlock_daily_consume) }} 才可抽取</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="錢包餘額限定">
+            <span v-if="Number(limitRow.unlock_wallet_balance) <= 0" class="limit-none">不限制</span>
+            <span v-else>錢包餘額滿 ${{ money(limitRow.unlock_wallet_balance) }} 才可抽取</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="連續簽到解鎖天數">
+            <span v-if="Number(limitRow.unlock_checkin_days) <= 0" class="limit-none">不啟用</span>
+            <span v-else>連續簽到 {{ limitRow.unlock_checkin_days }} 天（達標後永久解鎖）</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="每日可抽時間段">
+            <span v-if="!limitRow.unlock_time_ranges" class="limit-none">不限制</span>
+            <span v-else>每日 {{ limitRow.unlock_time_ranges }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+      <span slot="footer"><el-button @click="limitDialog = false">關閉</el-button></span>
     </el-dialog>
 
     <el-dialog
@@ -659,6 +710,8 @@ export default {
       SFC: classificationList.SFC,
       EFC: classificationList.EFC,
       show: false,
+      limitDialog: false,
+      limitRow: null,
       delIds: [],
       column: {
         card_sort_id: 'classificationList.cardSortId',
@@ -906,6 +959,11 @@ export default {
         draw_limit: Number(item.draw_limit) || 0
       }))
     },
+    // 查看卡池全部限制條件
+    openLimits(row) {
+      this.limitRow = row
+      this.limitDialog = true
+    },
     // 卡池解鎖條件摘要（每日充值/消費、錢包餘額、連續簽到、時間段）
     unlockConditionList(row) {
       const list = []
@@ -913,11 +971,10 @@ export default {
       const consume = Number(row.unlock_daily_consume) || 0
       const balance = Number(row.unlock_wallet_balance) || 0
       const days = Number(row.unlock_checkin_days) || 0
-      const coin = Number(row.unlock_checkin_coin) || 0
       if (recharge > 0) list.push(`每日充值滿 ${recharge}`)
       if (consume > 0) list.push(`每日消費滿 ${consume}`)
       if (balance > 0) list.push(`餘額滿 ${balance}`)
-      if (days > 0) list.push(`連續簽到 ${days} 天${coin > 0 ? `（獎勵 ${coin} 金幣）` : ''}`)
+      if (days > 0) list.push(`連續簽到 ${days} 天`)
       if (row.unlock_time_ranges) list.push(`每日 ${row.unlock_time_ranges}`)
       return list
     },
@@ -1960,5 +2017,15 @@ export default {
 .tag-card-count {
   font-size: 13px;
   color: #909399;
+}
+.limit-detail-name {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #303133;
+}
+.limit-none {
+  color: #67c23a;
+  font-weight: 500;
 }
 </style>

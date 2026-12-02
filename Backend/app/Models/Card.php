@@ -1722,6 +1722,23 @@ class Card extends Base
         $results['member_level_ok'] = $levelOk;
         $results['member_level_draw_limit'] = $levelLimit;
 
+        // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）
+        $unlockUserId = 0;
+        try {
+            $authUserForUnlock = auth('api')->user();
+            if (!empty($authUserForUnlock)) {
+                $unlockUserId = (int)$authUserForUnlock->user_id;
+            } elseif (!empty($data['user_id'])) {
+                $unlockUserId = (int)$data['user_id'];
+            }
+        } catch (\Throwable $e) {
+            $unlockUserId = 0;
+        }
+        $unlockEval = CardSortUnlock::check($unlockUserId, (int)$data['card_sort_id']);
+        $results['unlock_ok'] = $unlockEval['ok'] ? 1 : 0;
+        $results['unlock_msg'] = $unlockEval['ok'] ? '' : $unlockEval['msg'];
+        $results['unlock_conditions'] = $unlockEval['conditions'];
+
         // 每用戶抽取張數上限 + 剩餘張數，口徑與 confirmDrawOrder 保持一致（按卡牌張數統計）：
         // 全局上限與會員等級上限同時生效時取較小值；否則優惠卡包 -> user_promo_draw(上限1)；其餘無限制(-1)
         $sortLimit = $hasDrawLimitCol && $cardSortInfo ? max(0, (int)($cardSortInfo->draw_limit_per_user ?? 0)) : 0;
@@ -1916,6 +1933,9 @@ class Card extends Base
             $maxDrawCount = min($maxDrawCount, $maxPerOrder);
         }
         if ((int)$results['member_level_ok'] === 0) {
+            $maxDrawCount = 0;
+        }
+        if ((int)$results['unlock_ok'] === 0) {
             $maxDrawCount = 0;
         }
         $results['max_draw_count'] = max(0, $maxDrawCount);

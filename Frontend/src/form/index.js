@@ -3146,22 +3146,6 @@ export const classificationList = {
       },
       {
         attr: {
-          label: 'classificationList.unlockCheckinCoin',
-          prop: 'unlock_checkin_coin'
-        },
-        value: 0,
-        name: 'BaseInputNumber',
-        tip: '连续签到达标解锁时一次性奖励的金币数量（0 = 不奖励），每个用户每个卡池仅发放一次。',
-        item: {
-          attr: {
-            min: 0,
-            step: 1,
-            placeholder: 'classificationList.unlockCheckinCoinPh'
-          }
-        }
-      },
-      {
-        attr: {
           label: 'classificationList.unlockTimeRanges',
           prop: 'unlock_time_ranges'
         },

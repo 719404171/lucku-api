@@ -317,7 +317,7 @@ class UserController extends Controller{
             // addLoginBonus 內部已做二次去重判斷
             // 注意：簽到次數以 check_in 表記錄為準（每天每用戶一條），users 表無 check_number 字段，不可 increment
             $this->Users->addLoginBonus($user_id);
-            // 連續簽到解鎖卡池：達標後永久解鎖並一次性發放金幣
+            // 連續簽到解鎖卡池：達標後永久解鎖
             CardSortUnlock::handleCheckIn($user_id);
             DB::commit();
             return $this->success(__('api.check_success'));

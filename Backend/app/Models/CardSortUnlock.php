@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
  * - 每日充值達標（當日 00:00 重置）
  * - 每日消費達標（當日 00:00 重置）
  * - 錢包餘額達標（即時）
- * - 連續簽到 N 天（永久解鎖，一次性獎勵金幣）
+ * - 連續簽到 N 天（永久解鎖）
  * - 每日指定時間段內才可抽（支援多段、跨午夜）
  * 多個條件同時配置時需全部滿足（AND）。
  */
@@ -28,7 +28,6 @@ class CardSortUnlock extends Base
             'unlock_daily_consume',
             'unlock_wallet_balance',
             'unlock_checkin_days',
-            'unlock_checkin_coin',
             'unlock_time_ranges',
         ];
     }
@@ -40,6 +39,37 @@ class CardSortUnlock extends Base
     public static function hasUnlockColumns()
     {
         return self::hasColumnCached('card_sort', 'unlock_daily_recharge');
+    }
+
+    /**
+     * 批量讀取卡池解鎖條件欄位，以 card_sort_id 為鍵
+     * @param array $sortIds
+     * @return array<int, object>
+     */
+    public static function rowsForSortIds(array $sortIds)
+    {
+        $sortIds = array_values(array_unique(array_filter(array_map('intval', $sortIds))));
+        if (empty($sortIds)) {
+            return [];
+        }
+        $columns = ['card_sort_id'];
+        foreach (self::unlockColumns() as $column) {
+            if (self::hasColumnCached('card_sort', $column)) {
+                $columns[] = $column;
+            }
+        }
+        if (count($columns) <= 1) {
+            return [];
+        }
+        $map = [];
+        $rows = DB::table('card_sort')
+            ->whereIn('card_sort_id', $sortIds)
+            ->select($columns)
+            ->get();
+        foreach ($rows as $row) {
+            $map[(int)$row->card_sort_id] = $row;
+        }
+        return $map;
     }
 
     /**
@@ -362,7 +392,6 @@ class CardSortUnlock extends Base
                 'type'     => 'checkin',
                 'required' => $requiredDays,
                 'current'  => min($days, $requiredDays),
-                'coin'     => (int)$get('unlock_checkin_coin', 0),
                 'ok'       => $unlocked,
             ];
             if (!$unlocked) {
@@ -425,10 +454,10 @@ class CardSortUnlock extends Base
     }
 
     /**
-     * 簽到成功後處理「連續簽到解鎖」：達標寫解鎖記錄並一次性發放金幣
+     * 簽到成功後處理「連續簽到解鎖」：達標寫解鎖記錄
      * 需在調用方的事務內執行
      * @param int $userId
-     * @return array 本次解鎖的卡池 [{card_sort_id,days,coin}]
+     * @return array 本次解鎖的卡池 [{card_sort_id,days}]
      */
     public static function handleCheckIn($userId)
     {
@@ -440,7 +469,7 @@ class CardSortUnlock extends Base
         $rows = DB::table('card_sort')
             ->where('status', '<>', -1)
             ->where('unlock_checkin_days', '>', 0)
-            ->select(['card_sort_id', 'unlock_checkin_days', 'unlock_checkin_coin'])
+            ->select(['card_sort_id', 'unlock_checkin_days'])
             ->get();
         if ($rows->isEmpty()) {
             return $result;
@@ -458,32 +487,18 @@ class CardSortUnlock extends Base
             if ($days <= 0 || $streak < $days || !empty($unlocked[$sid])) {
                 continue;
             }
-            $coin = max(0, (int)$row->unlock_checkin_coin);
             $inserted = DB::table('card_sort_unlock_log')->insertOrIgnore([
                 'user_id'     => $userId,
                 'card_sort_id'=> $sid,
                 'unlock_type' => self::UNLOCK_TYPE_CHECKIN,
-                'remark'      => '連續簽到' . $streak . '天解鎖卡池' . ($coin > 0 ? '，獎勵金幣' . $coin : ''),
+                'remark'      => '連續簽到' . $streak . '天解鎖卡池',
                 'created_at'  => $now,
                 'updated_at'  => $now,
             ]);
             if (!$inserted) {
                 continue;
             }
-            if ($coin > 0) {
-                DB::table('users')->where('user_id', $userId)->increment('user_balance', $coin);
-                DB::table('user_wallet_record')->insert([
-                    'user_id'          => $userId,
-                    'wallet_type'      => 2,
-                    'payment_mode'     => 3,
-                    'wallet_explain'   => '連續簽到解鎖卡池獎勵',
-                    'en_wallet_explain'=> 'Consecutive check-in unlock bonus',
-                    'wallet_money'     => $coin,
-                    'created_at'       => $now,
-                    'updated_at'       => $now,
-                ]);
-            }
-            $result[] = ['card_sort_id' => $sid, 'days' => $days, 'coin' => $coin];
+            $result[] = ['card_sort_id' => $sid, 'days' => $days];
         }
         return $result;
     }

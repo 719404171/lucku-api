@@ -274,7 +274,7 @@ class CardSort extends Base
                     $dbData[$moneyColumn] = max(0, round((float)$dbData[$moneyColumn], 2));
                 }
             }
-            foreach (['unlock_checkin_days', 'unlock_checkin_coin'] as $intColumn) {
+            foreach (['unlock_checkin_days'] as $intColumn) {
                 if (array_key_exists($intColumn, $dbData)) {
                     $dbData[$intColumn] = max(0, (int)$dbData[$intColumn]);
                 }
@@ -892,9 +892,10 @@ class CardSort extends Base
             }
 
             // 卡池解鎖條件：批量計算當前用戶當日進度，未達標的卡池在 App 端置灰並提示
+            $unlockRows = CardSortUnlock::rowsForSortIds($sortIds);
             $maxCheckinDays = 0;
-            foreach ($effects as $effectRow) {
-                $maxCheckinDays = max($maxCheckinDays, (int)($effectRow['unlock_checkin_days'] ?? 0));
+            foreach ($unlockRows as $unlockRow) {
+                $maxCheckinDays = max($maxCheckinDays, (int)($unlockRow->unlock_checkin_days ?? 0));
             }
             $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays);
 
@@ -984,6 +985,17 @@ class CardSort extends Base
                     $maxDrawCount = min($maxDrawCount, $maxPerOrder);
                 }
                 if (!$levelOk) {
+                    $maxDrawCount = 0;
+                }
+                // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）
+                $unlockRow = $unlockRows[(int)$sid] ?? null;
+                $unlockEval = $unlockRow
+                    ? CardSortUnlock::evaluateSort($unlockRow, $unlockContext)
+                    : ['ok' => true, 'msg' => '', 'conditions' => []];
+                $results['data'][$k]['unlock_ok'] = $unlockEval['ok'] ? 1 : 0;
+                $results['data'][$k]['unlock_msg'] = $unlockEval['ok'] ? '' : $unlockEval['msg'];
+                $results['data'][$k]['unlock_conditions'] = $unlockEval['conditions'];
+                if (!$unlockEval['ok']) {
                     $maxDrawCount = 0;
                 }
                 $results['data'][$k]['max_draw_count'] = max(0, $maxDrawCount);
@@ -1489,9 +1501,10 @@ class CardSort extends Base
             }
 
             // 卡池解鎖條件：批量計算當前用戶當日進度
+            $unlockRows = CardSortUnlock::rowsForSortIds($sortIds);
             $maxCheckinDays = 0;
-            foreach ($effects as $effectRow) {
-                $maxCheckinDays = max($maxCheckinDays, (int)($effectRow['unlock_checkin_days'] ?? 0));
+            foreach ($unlockRows as $unlockRow) {
+                $maxCheckinDays = max($maxCheckinDays, (int)($unlockRow->unlock_checkin_days ?? 0));
             }
             $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays);
 
@@ -1599,7 +1612,10 @@ class CardSort extends Base
                     $maxDrawCount = 0;
                 }
                 // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）
-                $unlockEval = CardSortUnlock::evaluateSort($v, $unlockContext);
+                $unlockRow = $unlockRows[(int)$sid] ?? null;
+                $unlockEval = $unlockRow
+                    ? CardSortUnlock::evaluateSort($unlockRow, $unlockContext)
+                    : ['ok' => true, 'msg' => '', 'conditions' => []];
                 $results['data'][$k]['unlock_ok'] = $unlockEval['ok'] ? 1 : 0;
                 $results['data'][$k]['unlock_msg'] = $unlockEval['ok'] ? '' : $unlockEval['msg'];
                 $results['data'][$k]['unlock_conditions'] = $unlockEval['conditions'];
