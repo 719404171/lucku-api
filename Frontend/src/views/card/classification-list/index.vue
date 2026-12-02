@@ -93,6 +93,12 @@
           </span>
         </span>
       </template>
+      <template #unlock_conditions="{ row }">
+        <span v-if="!unlockConditionList(row).length" style="color:#67c23a;font-weight:500">∞ 不限制</span>
+        <div v-else>
+          <el-tag v-for="(item, idx) in unlockConditionList(row)" :key="idx" size="mini" type="warning" style="margin:2px 4px 2px 0">{{ item }}</el-tag>
+        </div>
+      </template>
       <template #draw_enable="{ row }">
         <el-tooltip :disabled="isDrawOn(row) || !!row.has_locked_preset" :content="$t('classificationList.drawNeedLockedPreset')" placement="top">
           <span>
@@ -663,6 +669,7 @@ export default {
         draw_limit_per_user: 'classificationList.drawLimit',
         daily_draw_limit: 'classificationList.dailyDrawLimit',
         member_level_limit: 'classificationList.memberLevelLimit',
+        unlock_conditions: 'classificationList.unlockConditions',
         card_sort_url_single: 'classificationList.urlSingle',
         card_sort_url_ten: 'classificationList.urlTen',
         card_sort_url_hundred: 'classificationList.urlHundred',
@@ -898,6 +905,21 @@ export default {
         name: item.name || this.memberLevelName(item.member_id),
         draw_limit: Number(item.draw_limit) || 0
       }))
+    },
+    // 卡池解鎖條件摘要（每日充值/消費、錢包餘額、連續簽到、時間段）
+    unlockConditionList(row) {
+      const list = []
+      const recharge = Number(row.unlock_daily_recharge) || 0
+      const consume = Number(row.unlock_daily_consume) || 0
+      const balance = Number(row.unlock_wallet_balance) || 0
+      const days = Number(row.unlock_checkin_days) || 0
+      const coin = Number(row.unlock_checkin_coin) || 0
+      if (recharge > 0) list.push(`每日充值滿 ${recharge}`)
+      if (consume > 0) list.push(`每日消費滿 ${consume}`)
+      if (balance > 0) list.push(`餘額滿 ${balance}`)
+      if (days > 0) list.push(`連續簽到 ${days} 天${coin > 0 ? `（獎勵 ${coin} 金幣）` : ''}`)
+      if (row.unlock_time_ranges) list.push(`每日 ${row.unlock_time_ranges}`)
+      return list
     },
     // 卡池抽卡入口：为空视为开启（兼容未跑迁移时的旧数据）
     isDrawOn(row) {

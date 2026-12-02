@@ -3082,6 +3082,100 @@ export const classificationList = {
       },
       {
         attr: {
+          label: 'classificationList.unlockDailyRecharge',
+          prop: 'unlock_daily_recharge'
+        },
+        value: 0,
+        name: 'BaseInputNumber',
+        tip: '0 表示不限制；填大于 0 时，用户当日成功充值金额达到该数值才可抽取此卡池，每日 0 点重置。',
+        item: {
+          attr: {
+            min: 0,
+            step: 1,
+            placeholder: 'classificationList.unlockAmountPh'
+          }
+        }
+      },
+      {
+        attr: {
+          label: 'classificationList.unlockDailyConsume',
+          prop: 'unlock_daily_consume'
+        },
+        value: 0,
+        name: 'BaseInputNumber',
+        tip: '0 表示不限制；填大于 0 时，用户当日消费金额（抽卡/提现）达到该数值才可抽取此卡池，每日 0 点重置。',
+        item: {
+          attr: {
+            min: 0,
+            step: 1,
+            placeholder: 'classificationList.unlockAmountPh'
+          }
+        }
+      },
+      {
+        attr: {
+          label: 'classificationList.unlockWalletBalance',
+          prop: 'unlock_wallet_balance'
+        },
+        value: 0,
+        name: 'BaseInputNumber',
+        tip: '0 表示不限制；填大于 0 时，用户当前钱包余额达到该数值才可抽取此卡池（实时判断）。',
+        item: {
+          attr: {
+            min: 0,
+            step: 1,
+            placeholder: 'classificationList.unlockAmountPh'
+          }
+        }
+      },
+      {
+        attr: {
+          label: 'classificationList.unlockCheckinDays',
+          prop: 'unlock_checkin_days'
+        },
+        value: 0,
+        name: 'BaseInputNumber',
+        tip: '0 表示不启用；填大于 0 时，用户需连续签到达到该天数才可解锁此卡池（解锁后永久有效），每日 0 点按签到记录判断。',
+        item: {
+          attr: {
+            min: 0,
+            step: 1,
+            placeholder: 'classificationList.unlockCheckinDaysPh'
+          }
+        }
+      },
+      {
+        attr: {
+          label: 'classificationList.unlockCheckinCoin',
+          prop: 'unlock_checkin_coin'
+        },
+        value: 0,
+        name: 'BaseInputNumber',
+        tip: '连续签到达标解锁时一次性奖励的金币数量（0 = 不奖励），每个用户每个卡池仅发放一次。',
+        item: {
+          attr: {
+            min: 0,
+            step: 1,
+            placeholder: 'classificationList.unlockCheckinCoinPh'
+          }
+        }
+      },
+      {
+        attr: {
+          label: 'classificationList.unlockTimeRanges',
+          prop: 'unlock_time_ranges'
+        },
+        value: '',
+        name: 'BaseInput',
+        tip: '留空表示不限制；可填一个或多个时间段，用逗号分隔，例如 10:00-12:00,18:00-20:00。支持跨午夜（如 22:00-02:00），仅在这些时间段内可抽取此卡池。',
+        item: {
+          attr: {
+            placeholder: 'classificationList.unlockTimeRangesPh'
+          }
+        }
+      },
+      {
+        attr: {
           label: 'classificationList.urlSingle',
           prop: 'card_sort_url_single'
         },

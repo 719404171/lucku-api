@@ -503,6 +503,11 @@ class Card extends Base
         if (isset($sortInfo->draw_enable) && (int)$sortInfo->draw_enable !== 1) {
             return $this->error(__('api.draw_disabled'));
         }
+        // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）：多條件同時配置時需全部滿足
+        $unlockCheck = CardSortUnlock::check($userId, $cardSortId);
+        if (empty($unlockCheck['ok'])) {
+            return $this->error($unlockCheck['msg'], ['unlock_conditions' => $unlockCheck['conditions']]);
+        }
         // 會員等級限制：支援多等級（member_level_limits JSON）+ 每等級可抽張數，兼容舊單等級字段
         // 用戶當前檔位(member_end) 必須命中配置中的某一等級，否則不可抽
         $levelDrawLimit = 0;

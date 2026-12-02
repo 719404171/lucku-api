@@ -65,6 +65,12 @@ class CardSort extends Base
         if (self::hasColumnCached('card_sort', 'daily_draw_limit')) {
             $this->AppDetail = array_merge($this->AppDetail, ['daily_draw_limit']);
         }
+        // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）
+        foreach (CardSortUnlock::unlockColumns() as $unlockColumn) {
+            if (self::hasColumnCached('card_sort', $unlockColumn)) {
+                $this->AppDetail = array_merge($this->AppDetail, [$unlockColumn]);
+            }
+        }
         //每个值加前缀
        $table=$this->table;
        $this->PrefixAppDetail = array_map(function($item) use ($table) { return $table.'.' . $item ;}, $this->AppDetail);
@@ -255,7 +261,27 @@ class CardSort extends Base
             if (self::hasColumnCached('card_sort', 'member_level_limits')) {
                 $allowed[] = 'member_level_limits';
             }
+            // 卡池解鎖條件欄位（未跑遷移前不加，避免編輯報錯）
+            foreach (CardSortUnlock::unlockColumns() as $unlockColumn) {
+                if (self::hasColumnCached('card_sort', $unlockColumn)) {
+                    $allowed[] = $unlockColumn;
+                }
+            }
             $dbData = array_intersect_key($data, array_flip($allowed));
+            // 解鎖條件數值/時間段規範化
+            foreach (['unlock_daily_recharge', 'unlock_daily_consume', 'unlock_wallet_balance'] as $moneyColumn) {
+                if (array_key_exists($moneyColumn, $dbData)) {
+                    $dbData[$moneyColumn] = max(0, round((float)$dbData[$moneyColumn], 2));
+                }
+            }
+            foreach (['unlock_checkin_days', 'unlock_checkin_coin'] as $intColumn) {
+                if (array_key_exists($intColumn, $dbData)) {
+                    $dbData[$intColumn] = max(0, (int)$dbData[$intColumn]);
+                }
+            }
+            if (array_key_exists('unlock_time_ranges', $dbData)) {
+                $dbData['unlock_time_ranges'] = CardSortUnlock::normalizeTimeRangesText($dbData['unlock_time_ranges']);
+            }
             if (self::hasColumnCached('card_sort', 'member_level_limit')) {
                 $dbData['member_level_limit'] = max(0, (int)($dbData['member_level_limit'] ?? 0));
             }
@@ -865,6 +891,13 @@ class CardSort extends Base
                 }
             }
 
+            // 卡池解鎖條件：批量計算當前用戶當日進度，未達標的卡池在 App 端置灰並提示
+            $maxCheckinDays = 0;
+            foreach ($effects as $effectRow) {
+                $maxCheckinDays = max($maxCheckinDays, (int)($effectRow['unlock_checkin_days'] ?? 0));
+            }
+            $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays);
+
             foreach($results['data'] as $k => $v){
                 $sid = $v['card_sort_id'];
                 $stockRow = $stockSums[$sid] ?? null;
@@ -1455,6 +1488,13 @@ class CardSort extends Base
                 // 會員等級限制（多等級 + 每等級可抽張數，兼容舊單等級字段）+ 當前用戶是否達標
             }
 
+            // 卡池解鎖條件：批量計算當前用戶當日進度
+            $maxCheckinDays = 0;
+            foreach ($effects as $effectRow) {
+                $maxCheckinDays = max($maxCheckinDays, (int)($effectRow['unlock_checkin_days'] ?? 0));
+            }
+            $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays);
+
             // 標籤順序（獎勵大到小）與每個標籤單獨的中獎動畫（口徑與 /api/getCardsBySort 一致）
             $tagInfoMap = DB::table('card_sort')
                 ->whereIn('card_sort_id', $sortIds)
@@ -1556,6 +1596,14 @@ class CardSort extends Base
                     $maxDrawCount = min($maxDrawCount, $maxPerOrder);
                 }
                 if (!$levelOk) {
+                    $maxDrawCount = 0;
+                }
+                // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）
+                $unlockEval = CardSortUnlock::evaluateSort($v, $unlockContext);
+                $results['data'][$k]['unlock_ok'] = $unlockEval['ok'] ? 1 : 0;
+                $results['data'][$k]['unlock_msg'] = $unlockEval['ok'] ? '' : $unlockEval['msg'];
+                $results['data'][$k]['unlock_conditions'] = $unlockEval['conditions'];
+                if (!$unlockEval['ok']) {
                     $maxDrawCount = 0;
                 }
                 $results['data'][$k]['max_draw_count'] = max(0, $maxDrawCount);
