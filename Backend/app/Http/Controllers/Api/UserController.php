@@ -316,11 +316,14 @@ class UserController extends Controller{
             // 簽到成功：根據會員等級發送每日獎勵（金幣/鑽石），寫入錢包流水
             // addLoginBonus 內部已做二次去重判斷
             // 注意：簽到次數以 check_in 表記錄為準（每天每用戶一條），users 表無 check_number 字段，不可 increment
-            $this->Users->addLoginBonus($user_id);
+            $award = $this->Users->addLoginBonus($user_id);
             // 連續簽到解鎖卡池：達標後永久解鎖
             CardSortUnlock::handleCheckIn($user_id);
             DB::commit();
-            return $this->success(__('api.check_success'));
+            return $this->success(__('api.check_success'), [
+                'bonus_coin'    => (int)($award['bonus_coin'] ?? 0),
+                'bonus_diamond' => (int)($award['bonus_diamond'] ?? 0),
+            ]);
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('userCheckIn exception', [

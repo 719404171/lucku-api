@@ -735,21 +735,22 @@ class User extends Base
     /**
      * 根據會員等級發送每日登錄獎勵（金幣/鑽石），寫入錢包流水
      * @param int $user_id
-     * @return void
+     * @return array 本次實際發放數量 ['bonus_coin'=>int,'bonus_diamond'=>int]
      */
     public function addLoginBonus($user_id)
     {
         $language = app('global_language') == "en" ? "en_" : "";
+        $award = ['bonus_coin' => 0, 'bonus_diamond' => 0];
         $user = $this->where('user_id', $user_id)->first();
-        if (!$user) return;
+        if (!$user) return $award;
 
         // 每日僅發放一次：以當日錢包流水為憑證（避免每次登錄/簽到重複發放）
-        if ($this->hasClaimedTodayBonus((int)$user_id)) return;
+        if ($this->hasClaimedTodayBonus((int)$user_id)) return $award;
 
         // 積分低於最低檔起點即「未定級」：不發放等級獎勵（後台可調整檔位區間，故不寫死門檻）
         $lowestMember = UserMember::where('member_status', '=', 1)->orderBy('member_end', 'asc')->first();
         if (!empty($lowestMember) && (int)$user['user_integral_all'] < (int)$lowestMember->member_start) {
-            return;
+            return $award;
         }
 
         $maxmember = UserMember::max('member_end');
@@ -796,8 +797,13 @@ class User extends Base
                 ]);
             }
             DB::commit();
+            return [
+                'bonus_coin'    => (int)$bonusCoin,
+                'bonus_diamond' => (int)$bonusDiamond,
+            ];
         } catch (\Exception $e) {
             DB::rollBack();
+            return $award;
         }
     }
 

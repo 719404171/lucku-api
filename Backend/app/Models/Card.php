@@ -1428,7 +1428,7 @@ class Card extends Base
                     DB::table('system_info')->insert([
                         'user_id'            => $userId,
                         'system_type'        => 4,
-                        'system_content'     => '恭喜会员:' . $userName . '獲得高價卡牌（¥' . $price . '）-' . ($dc['card_name'] ?? ''),
+                        'system_content'     => '恭喜會員:' . $userName . '獲得高價卡牌（¥' . $price . '）-' . ($dc['card_name'] ?? ''),
                         'en_system_content'  => 'Congratulations to ' . $userName . ' for getting a valuable card (¥' . $price . '): ' . ($dc['en_card_name'] ?? $dc['card_name'] ?? ''),
                         'order_id'           => $orderIds[0] ?? 0,
                         'is_read'            => 1,
