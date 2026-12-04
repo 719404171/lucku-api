@@ -1919,10 +1919,11 @@ class Card extends Base
         // 本次單次可選的最大張數：卡池剩餘 / 每用戶剩餘 / 今日剩餘 / 優惠卡包 / 單次上限 取最小值
         // 各剩餘字段：-1 = 不限制；會員等級不符或無剩餘時為 0
         $maxDrawCount = (int)$results['total_remaining'];
-        if ((int)$results['draw_remaining'] > 0) {
+        // -1 = 不限制；0 = 已用完，必須把可抽張數壓到 0
+        if ((int)$results['draw_remaining'] >= 0) {
             $maxDrawCount = min($maxDrawCount, (int)$results['draw_remaining']);
         }
-        if ((int)$results['draw_today_remaining'] > 0) {
+        if ((int)$results['draw_today_remaining'] >= 0) {
             $maxDrawCount = min($maxDrawCount, (int)$results['draw_today_remaining']);
         }
         if ($isOnceOnly) {

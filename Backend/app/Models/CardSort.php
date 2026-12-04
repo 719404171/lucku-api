@@ -973,7 +973,8 @@ class CardSort extends Base
                 // 本次單次可選的最大張數：卡池可抽庫存 / 每用戶剩餘 / 今日剩餘 / 優惠卡包 / 單次上限 取最小值
                 $maxDrawCount = (int)$results['data'][$k]['card_inventory'];
                 foreach (['draw_remaining', 'draw_today_remaining'] as $remainField) {
-                    if ((int)$results['data'][$k][$remainField] > 0) {
+                    // -1 = 不限制；0 = 已用完，必須把可抽張數壓到 0
+                    if ((int)$results['data'][$k][$remainField] >= 0) {
                         $maxDrawCount = min($maxDrawCount, (int)$results['data'][$k][$remainField]);
                     }
                 }
@@ -1597,7 +1598,8 @@ class CardSort extends Base
                 // 本次單次可選的最大張數：卡池可抽庫存 / 每用戶剩餘 / 今日剩餘 / 優惠卡包 / 單次上限 取最小值
                 $maxDrawCount = (int)$results['data'][$k]['card_inventory'];
                 foreach (['draw_remaining', 'draw_today_remaining'] as $remainField) {
-                    if ((int)$results['data'][$k][$remainField] > 0) {
+                    // -1 = 不限制；0 = 已用完，必須把可抽張數壓到 0
+                    if ((int)$results['data'][$k][$remainField] >= 0) {
                         $maxDrawCount = min($maxDrawCount, (int)$results['data'][$k][$remainField]);
                     }
                 }
