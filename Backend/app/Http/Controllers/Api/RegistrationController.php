@@ -206,8 +206,7 @@ class RegistrationController extends Controller{
                     $user->finally_at = date('Y-m-d H:i:s');
                     $res = $user->save();
                     if ($res) {
-                        // 根據會員等級添加登錄獎勵
-                        $this->Users->addLoginBonus($user->user_id);
+                        // 每日金幣僅能透過簽到領取，註冊時不自動發放
                         $results['token'] = $user->createToken($user->user_id)->accessToken;
                         $this->bumpIpRegisterRate($ip); // 成功註冊才累加
                         DB::commit();

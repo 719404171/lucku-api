@@ -402,8 +402,8 @@ export default {
     img: '等级图片',
     start: '开始范围',
     end: '结束范围',
-    loginBonusCoin: '每日登录送金币',
-    loginBonusDiamond: '每日登录送钻石'
+    loginBonusCoin: '每日签到送金币',
+    loginBonusDiamond: '每日签到送钻石'
   },
   agreement: {
     user: '免责条款',

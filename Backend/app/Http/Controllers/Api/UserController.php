@@ -287,12 +287,9 @@ class UserController extends Controller{
         $user_id=$user->user_id;
         $today = Carbon::today()->toDateString();
 
-        // 1. 先檢查今日是否已領取過每日金幣/鑽石（以錢包流水為準，優先級最高）
-        if ($this->Users->hasClaimedTodayBonus((int)$user_id)) {
-            return $this->error(__('api.bonus_already_claimed'));
-        }
-
-        // 2. 再檢查是否已簽到（正常情況下簽到和領幣是一起的，但保留雙重保險）
+        // 1. 檢查今日是否已簽到（每日僅可簽到一次）
+        // 每日金幣/鑽石獎勵由 addLoginBonus 內部去重：即使今天已透過登錄/註冊領取，
+        // 仍允許簽到並累計連續天數，本次獎勵為 0，不重複發放。
         $existing = CheckIn::where('user_id', $user_id)
             ->whereDate('check_date', $today)
             ->first();

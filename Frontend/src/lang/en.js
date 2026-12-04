@@ -402,8 +402,8 @@ export default {
     img: 'Level Image',
     start: 'Start range',
     end: 'End range',
-    loginBonusCoin: 'Daily Login Bonus Coins',
-    loginBonusDiamond: 'Daily Login Bonus Diamonds'
+    loginBonusCoin: 'Daily Check-in Bonus Coins',
+    loginBonusDiamond: 'Daily Check-in Bonus Diamonds'
   },
   agreement: {
     user: 'Disclaimer',

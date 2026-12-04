@@ -105,9 +105,8 @@ class GoogleLoginController extends Controller{
                     ]);
                     // 登錄次數加一
                     User::where('user_id', $userinfo['user_id'])->increment('login_time');
-                    // 根據會員等級添加登錄獎勵
-                    (new User())->addLoginBonus($userinfo['user_id']);
-                    
+                    // 每日金幣僅能透過簽到領取，登錄時不自動發放
+
                     $token = $userinfo->createToken($userinfo->user_id)->accessToken;
                     $results['token'] = $token;
                     $results['user_email'] = $userinfo['user_email'];

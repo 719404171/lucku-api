@@ -99,8 +99,7 @@ class AppleLoginController extends Controller{
                         if($updateInfo){
                             //登錄次數加一
                             User::where('user_id', $USERS['user_id'])->increment('login_time');
-                            // 根據會員等級添加登錄獎勵
-                            (new User())->addLoginBonus($USERS['user_id']);
+                            // 每日金幣僅能透過簽到領取，登錄時不自動發放
                             $results['token'] = $token;
                             $results['user_email'] = $USERS['user_email'];
                             $results['user_name'] = $USERS['user_name'];
