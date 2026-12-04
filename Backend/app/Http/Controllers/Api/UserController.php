@@ -317,9 +317,20 @@ class UserController extends Controller{
             // 連續簽到解鎖卡池：達標後永久解鎖
             CardSortUnlock::handleCheckIn($user_id);
             DB::commit();
-            return $this->success(__('api.check_success'), [
-                'bonus_coin'    => (int)($award['bonus_coin'] ?? 0),
-                'bonus_diamond' => (int)($award['bonus_diamond'] ?? 0),
+            $bonusCoin = (int)($award['bonus_coin'] ?? 0);
+            $bonusDiamond = (int)($award['bonus_diamond'] ?? 0);
+            if ($bonusCoin > 0 && $bonusDiamond > 0) {
+                $msg = __('api.check_success_coin_diamond', ['coin' => $bonusCoin, 'diamond' => $bonusDiamond]);
+            } elseif ($bonusCoin > 0) {
+                $msg = __('api.check_success_coin', ['coin' => $bonusCoin]);
+            } elseif ($bonusDiamond > 0) {
+                $msg = __('api.check_success_diamond', ['diamond' => $bonusDiamond]);
+            } else {
+                $msg = __('api.check_success');
+            }
+            return $this->success($msg, [
+                'bonus_coin'    => $bonusCoin,
+                'bonus_diamond' => $bonusDiamond,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
