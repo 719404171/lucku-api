@@ -830,6 +830,7 @@ export default {
     autoInitDone: 'draw presets have been updated/created',
     lockedSort: 'Sort Locked',
     lockedSortTip: 'The sorting is locked. Please unlock it first to reorder.',
+    unlock: 'Unlock',
     shuffle: 'Shuffle',
     productSort: 'Card Category',
     cardCount: 'Card Count',

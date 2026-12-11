@@ -69,6 +69,7 @@
           <el-tag v-if="editIsLock" type="warning" effect="dark">
             <i class="el-icon-lock"></i> {{ $t('drawPreset.lockedSort') }}
           </el-tag>
+          <el-button v-if="editIsLock" type="warning" icon="el-icon-unlock" :loading="isUnlockLoad" @click="onUnlock({ preset_id: editPresetId })">{{ $t('drawPreset.unlock') }}</el-button>
           <el-button v-else type="primary" icon="el-icon-refresh" :loading="isShuffleLoad" @click="onShuffle">{{ $t('drawPreset.shuffle') }}</el-button>
         </div>
 
@@ -173,6 +174,7 @@ export default {
       isSaveLoad: false,
       isInitLoad: false,
       isEditLoading: false,
+      isUnlockLoad: false,
       editIsLock: 0
     }
   },
@@ -225,12 +227,19 @@ export default {
       })
     },
     async onUnlock(row) {
+      this.isUnlockLoad = true
       try {
         await unlockDrawPreset({ preset_id: row.preset_id })
         this.$message({ message: this.$t('common.success'), type: 'success' })
+        // 若解鎖的是當前編輯中的預設，同步解除編輯區鎖定，無需關閉重開彈窗
+        if (this.editPresetId && Number(this.editPresetId) === Number(row.preset_id)) {
+          this.editIsLock = 0
+        }
         this.getList('DrawPreset')
       } catch (error) {
         console.log(error)
+      } finally {
+        this.isUnlockLoad = false
       }
     },
     onRcc({ scope: { row }, type }) {

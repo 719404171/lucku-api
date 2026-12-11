@@ -834,6 +834,7 @@ export default {
     autoInitDone: '个抽卡预设已更新/创建完成',
     lockedSort: '排序已锁定',
     lockedSortTip: '排序已锁定。若要重新调整顺序，请先点击解锁按钮。',
+    unlock: '解锁',
     shuffle: '随机排序',
     productSort: '卡包分类',
     cardCount: '卡片数量',
