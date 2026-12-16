@@ -60,6 +60,8 @@ class UserAddressController extends Controller{
             return $this->parametersError(__('api.param_error'));
         }else{
             $data = $request->post();
+            // 主鍵由資料庫自增，禁止客戶端指定，避免寫入異常 id 導致自增耗盡
+            unset($data['address_id'], $data['address_status']);
             $user = auth('api')->user();
             $data['user_id']=$user->user_id;
             $results = $this->UserAddress->addUserAddress($data);
