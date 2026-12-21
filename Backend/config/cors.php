@@ -31,14 +31,11 @@ return [
 
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
-    'allowed_origins' => [
-        'https://www.luckutcg.com',
-        'https://txigtohsgukshu.luckutcg.com',
-    ],
+    'allowed_origins' => ['*'],
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Accept', 'Content-Type', 'Authorization', 'TOKEN', 'Language', 'X-Requested-With'],
+    'allowed_headers' => ['*'],
 
     'exposed_headers' => ['X-Maintenance-Enabled'],
 
