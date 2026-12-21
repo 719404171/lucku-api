@@ -183,5 +183,27 @@ class LoginController extends Controller{
 
 
 
+    /**
+     * 退出登录：吊销当前 access token 并清除 HttpOnly cookie
+     */
+    public function logout(Request $request){
+        $user = Auth::guard('api')->user();
+        if (!empty($user)) {
+            $token = $user->token();
+            if (!empty($token)) {
+                $token->delete();
+            }
+        }
+
+        $secure = $request->isSecure() || app()->environment('production');
+        $response = response()->json($this->success('退出成功'));
+        $response->headers->setCookie(
+            cookie('lucku_token', '', -1, '/', null, $secure, true, false, 'lax')
+        );
+        return $response;
+    }
+
+
+
 /**********************************************************END**********************************************************************/
 }

@@ -37,15 +37,16 @@ Route::get("recaptcha/config", function () {
 /*
  *用戶註冊
  */
-Route::post("register", 'Api\RegistrationController@register')->middleware(['prevent.duplicate:5', 'throttle:10,1']); //用戶註冊（手機號）
+Route::post("register", 'Api\RegistrationController@register')->middleware(['prevent.duplicate:5', 'throttle:10,1', 'api.set-cookie']); //用戶註冊（手機號）
 Route::post("registerEmail", 'Api\RegistrationController@registerEmail')->middleware(['prevent.duplicate:5', 'throttle:10,1']); //用戶註冊（郵箱）
 Route::get("verifyEmail", 'Api\RegistrationController@verifyEmail'); //郵箱驗證（點擊郵箱鏈接）
 
 /*
  *用戶登錄
  */
-Route::post("login", 'Api\LoginController@login')->middleware(['prevent.duplicate:5', 'throttle:10,1']); //用戶登錄（手機號）
-Route::post("loginEmail", 'Api\LoginController@loginEmail')->middleware(['prevent.duplicate:5', 'throttle:10,1']); //用戶登錄（郵箱）
+Route::post("login", 'Api\LoginController@login')->middleware(['prevent.duplicate:5', 'throttle:10,1', 'api.set-cookie']); //用戶登錄（手機號）
+Route::post("loginEmail", 'Api\LoginController@loginEmail')->middleware(['prevent.duplicate:5', 'throttle:10,1', 'api.set-cookie']); //用戶登錄（郵箱）
+Route::post("logout", 'Api\LoginController@logout')->middleware(['throttle:30,1']); //用戶登出（吊銷 token 並清除 cookie）
 
 /*
  *用戶相關接口
@@ -60,12 +61,12 @@ Route::post("deleteUser", "Api\UserController@deleteUser")->middleware('checkLog
 /*
  *蘋果登錄相關接口
  */
-Route::post("/AppleLogin", "Api\AppleLoginController@AppleLogin")->middleware(['prevent.duplicate:5', 'throttle:10,1']); //蘋果登錄
+Route::post("/AppleLogin", "Api\AppleLoginController@AppleLogin")->middleware(['prevent.duplicate:5', 'throttle:10,1', 'api.set-cookie']); //蘋果登錄
 
 /*
  *谷歌登錄相關接口
  */
-Route::post("/GoogleLogin", "Api\GoogleLoginController@GoogleLogin")->middleware(['prevent.duplicate:5', 'throttle:10,1']); //谷歌登錄
+Route::post("/GoogleLogin", "Api\GoogleLoginController@GoogleLogin")->middleware(['prevent.duplicate:5', 'throttle:10,1', 'api.set-cookie']); //谷歌登錄
 
 
 /*

@@ -51,6 +51,7 @@ class Kernel extends HttpKernel
         ],
 
         'api' => [
+            \App\Http\Middleware\ReadAuthTokenFromCookie::class,//優先使用 Authorization 頭，沒有時從 HttpOnly cookie 讀取 token
             \App\Http\Middleware\MaintenanceNoticeHeader::class,//APP端響應頭附帶維護狀態 X-Maintenance-Enabled
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
@@ -81,6 +82,7 @@ class Kernel extends HttpKernel
         'AdminOperation'=>\App\Http\Middleware\AdminOperationLog::class,   //后台操作审计
         'checkLogin' =>\App\Http\Middleware\CheckLogin::class,
         'CheckToken'=>\App\Http\Middleware\CheckToken::class,
+        'api.set-cookie'=>\App\Http\Middleware\SetAuthCookie::class,   //登錄/註冊成功後寫入 HttpOnly cookie
         'prevent.duplicate'=>\App\Http\Middleware\PreventDuplicateRequest::class   //App防重複請求（Redis原子鎖）
     ];
 }
