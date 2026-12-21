@@ -124,17 +124,24 @@ class PaymentRechargeController extends Controller{
             return $this->error('當前僅支援 Wonder 充值');
         }
 
-        $rechargeMoney = $info['recharge_money'] ?? null;
-        $exchangeId    = $info['exchange_id'] ?? null;
-
-        if (empty($rechargeMoney) || (float)$rechargeMoney <= 0) {
+        // 充值金額只認後台檔位（exchange_settings），不信任客戶端傳入的 recharge_money
+        $exchangeId = (int)($info['exchange_id'] ?? 0);
+        if ($exchangeId <= 0) {
+            return $this->error('請選擇充值檔位');
+        }
+        $exchange = \App\Models\ExchangeSetting::where('exchange_id', $exchangeId)->where('status', 1)->first();
+        if (!$exchange) {
+            return $this->error('充值檔位不存在或已停用');
+        }
+        $rechargeMoney = (float)$exchange->amount;
+        if ($rechargeMoney <= 0) {
             return $this->error('充值金額必須大於 0');
         }
 
         // 返回 WonderRecharge API 端點 URL（與原代碼行為一致：由 APP 端自行帶 auth header 再次調用）
         // 保持原返回格式：裸數組 ['url' => '...']，不包裝 status/msg/results
         $result = [];
-        $result['url'] = $this->wonder_recharge . "?recharge_money=" . $rechargeMoney . "&exchange_id=" . ($exchangeId ?? '');
+        $result['url'] = $this->wonder_recharge . "?recharge_money=" . $rechargeMoney . "&exchange_id=" . $exchangeId;
         return $result;
     }
 
@@ -619,22 +626,26 @@ class PaymentRechargeController extends Controller{
         }
 
         // 支持 POST 和 GET（PaymentRecharge 可能以 GET 調用），但 user_id 一律從 auth 取
-        $recharge_money = $request->post('recharge_money') ?? $request->get('recharge_money');
-        $exchange_id    = $request->post('exchange_id')    ?? $request->get('exchange_id');
+        $exchange_id = (int)($request->post('exchange_id') ?? $request->get('exchange_id'));
 
-        // 如有 exchange_id，直接從 exchange_settings 獲取
-        if (!empty($exchange_id)) {
-            $exchange = \App\Models\ExchangeSetting::where('exchange_id', $exchange_id)->where('status', 1)->first();
-            if (!$exchange) {
-                return response()->json([
-                    'status' => 500,
-                    'msg' => '充值檔位不存在或已停用',
-                    'results' => null
-                ]);
-            }
-            // 支付金額 = 檔位 amount；到帳金額 = exchange_coin（Webhook 處理）
-            $recharge_money = $exchange->amount;
+        // 充值金額一律從後台檔位讀取，忽略客戶端傳入的 recharge_money
+        if ($exchange_id <= 0) {
+            return response()->json([
+                'status' => 500,
+                'msg' => '請選擇充值檔位',
+                'results' => null
+            ]);
         }
+        $exchange = \App\Models\ExchangeSetting::where('exchange_id', $exchange_id)->where('status', 1)->first();
+        if (!$exchange) {
+            return response()->json([
+                'status' => 500,
+                'msg' => '充值檔位不存在或已停用',
+                'results' => null
+            ]);
+        }
+        // 支付金額 = 檔位 amount；到帳金額 = exchange_coin（Webhook 處理）
+        $recharge_money = $exchange->amount;
 
         if (empty($recharge_money) || (float)$recharge_money <= 0) {
             return response()->json([

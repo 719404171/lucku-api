@@ -1534,7 +1534,7 @@ class Order extends Base{
                 DB::rollBack();   return false;
             }
         }catch (\Exception $e) {
-            DB::rollBack();   return  $e->getMessage();
+            DB::rollBack();   return false;
         }
     }
 

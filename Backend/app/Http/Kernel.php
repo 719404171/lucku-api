@@ -30,6 +30,7 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
         \App\Http\Middleware\EnableCrossRequestMiddleware::class,//解決跨域問題
+        \App\Http\Middleware\SecurityHeaders::class,//安全響應頭
         \App\Http\Middleware\Language::class,//多語言
         \App\Http\Middleware\ShopGlobal::class,//全局店鋪設置
         \App\Http\Middleware\PaypalGlobal::class,//全局Paypal設置

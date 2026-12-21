@@ -207,25 +207,15 @@ Route::post("/convertDiamondToCoin", "Api\UserController@convertDiamondToCoin")-
  *支付相關接口
  */
 Route::post("/PurchaseProduct", "Api\PaymentController@PurchaseProduct")->middleware(['checkLogin', 'prevent.duplicate:5']); // 產品支付
-Route::get("/PaypalCallbackSuccess", "Api\PaymentController@PaypalCallbackSuccess"); // paypal支付回調-成功鏈接
-Route::get("/PaypalCallbackError", "Api\PaymentController@PaypalCallbackError"); // paypal支付回調-失敗鏈接
-Route::get("/StripePayment", "Api\PaymentController@StripePayment"); // / Stripe支付
-Route::get("/StripeCallbackSuccess", "Api\PaymentController@StripeCallbackSuccess"); // Stripe支付回調-成功鏈接
-Route::get("/StripeCallbackError", "Api\PaymentController@StripeCallbackError"); // Stripe支付回調-失敗鏈接
-Route::get("/WonderPayment", "Api\PaymentController@WonderPayment"); // / Wonder支付
-Route::get("/WonderCallbackSuccess", "Api\PaymentController@WonderCallbackSuccess"); // Wonder支付回調-成功鏈接
-Route::get("/WonderCallbackError", "Api\PaymentController@WonderCallbackError"); // Wonder支付回調-失敗鏈接
+// 已停用 PayPal / Stripe / Wonder 產品支付（代碼只允許餘額 4 / 鑽石 5），相關公開路由已下線；
+// 僅保留 Wonder 支付 Webhook（已驗簽 + 冪等）處理歷史訂單
 Route::post("/WonderPaymentWebhook", "Api\PaymentController@WonderPaymentWebhook"); // Wonder支付Webhook
 Route::post("/PaymentOrder", "Api\PaymentController@PaymentOrder")->middleware(['checkLogin', 'prevent.duplicate:5']); // 订单去支付
 /*
  *充值相關接口
  */
 Route::post("/PaymentRecharge", "Api\PaymentRechargeController@PaymentRecharge")->middleware(['checkLogin', 'prevent.duplicate:5']); // 賬戶充值
-Route::get("/PaypalRechargeSuccess", "Api\PaymentRechargeController@PaypalRechargeSuccess"); // paypal賬戶充值回調-成功鏈接
-Route::get("/PaypalRechargeError", "Api\PaymentRechargeController@PaypalRechargeError"); // paypal賬戶充值回調-失敗鏈接
-Route::get("/StripeRecharge", "Api\PaymentRechargeController@StripeRecharge"); // / Stripe賬戶充值
-Route::get("/StripeRechargeSuccess", "Api\PaymentRechargeController@StripeRechargeSuccess"); // Stripe賬戶充值回調-成功鏈接
-Route::get("/StripeRechargeError", "Api\PaymentRechargeController@StripeRechargeError"); // Stripe賬戶充值回調-失敗鏈接
+// 已停用 PayPal / Stripe 充值，相關公開路由已下線；僅保留 Wonder 充值流程
 Route::match(['get', 'post'], "/WonderRecharge", "Api\PaymentRechargeController@WonderRecharge")->middleware(['checkLogin', 'prevent.duplicate:5']); // / Wonder賬戶充值
 Route::get("/WonderRechargeSuccess", "Api\PaymentRechargeController@WonderRechargeSuccess"); // Wonder賬戶充值回調-成功鏈接
 Route::get("/WonderRechargeError", "Api\PaymentRechargeController@WonderRechargeError"); // Wonder賬戶充值回調-失敗鏈接
