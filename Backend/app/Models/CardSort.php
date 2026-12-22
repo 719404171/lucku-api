@@ -355,11 +355,20 @@ class CardSort extends Base
             'draw_enable' => $enable,
             'updated_at'  => self::getDate(),
         ];
+        // 原本未開啟（關閉或未設置）的卡池本次開啟才重開，需清掉舊的簽到永久解鎖記錄
+        $wasDisabled = (int)$this->where('card_sort_id', $cardSortId)->value('draw_enable') !== 1;
         // 記錄抽卡入口開啟時間：連續簽到解鎖從開啟當天起算
         if ($enable === 1 && self::hasColumnCached('card_sort', 'draw_enable_time')) {
             $update['draw_enable_time'] = self::getDate();
         }
         $this->where('card_sort_id', $cardSortId)->update($update);
+        // 重新開啟抽卡入口時清除該卡池的連續簽到永久解鎖記錄，需從本次開啟當天重新簽到
+        if ($enable === 1 && $wasDisabled && self::hasTableCached('card_sort_unlock_log')) {
+            DB::table('card_sort_unlock_log')
+                ->where('card_sort_id', $cardSortId)
+                ->where('unlock_type', CardSortUnlock::UNLOCK_TYPE_CHECKIN)
+                ->delete();
+        }
         return $this->success(__('web.success'), ['card_sort_id' => $cardSortId, 'draw_enable' => $enable]);
     }
 
@@ -410,6 +419,11 @@ class CardSort extends Base
             ];
             if (self::hasColumnCached('card_sort', 'draw_enable_time')) {
                 // 批量開啟：僅「之前關閉」的卡池寫入本次開啟時間，連續簽到從本次開啟當天起算
+                $reopenedSortIds = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
+                    ->where('draw_enable', 0)
+                    ->pluck('card_sort_id')
+                    ->map(function ($v) { return (int)$v; })
+                    ->all();
                 $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
                     ->where('draw_enable', 0)
                     ->update(array_merge($update, ['draw_enable_time' => $now]));
@@ -419,6 +433,13 @@ class CardSort extends Base
                         $query->where('draw_enable', '<>', 0)->orWhereNull('draw_enable');
                     })
                     ->update($update);
+                // 批量重新開啟的卡池清除連續簽到永久解鎖記錄，需從本次開啟當天重新簽到
+                if (!empty($reopenedSortIds) && self::hasTableCached('card_sort_unlock_log')) {
+                    DB::table('card_sort_unlock_log')
+                        ->whereIn('card_sort_id', $reopenedSortIds)
+                        ->where('unlock_type', CardSortUnlock::UNLOCK_TYPE_CHECKIN)
+                        ->delete();
+                }
             } else {
                 $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)->update($update);
             }
