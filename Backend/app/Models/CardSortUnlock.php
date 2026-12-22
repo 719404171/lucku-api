@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
  * - 每日充值達標（當日 00:00 重置）
  * - 每日消費達標（當日 00:00 重置）
  * - 錢包餘額達標（即時）
- * - 連續簽到 N 天（永久解鎖）
+ * - 連續簽到 N 天（從卡池創建/上架當天起算，達標後永久解鎖）
  * - 每日指定時間段內才可抽（支援多段、跨午夜）
  * 多個條件同時配置時需全部滿足（AND）。
  */
@@ -60,6 +60,10 @@ class CardSortUnlock extends Base
         }
         if (count($columns) <= 1) {
             return [];
+        }
+        // 連續簽到按卡池創建/上架時間起算，需要 created_at
+        if (self::hasColumnCached('card_sort', 'created_at')) {
+            $columns[] = 'created_at';
         }
         $map = [];
         $rows = DB::table('card_sort')
@@ -276,6 +280,78 @@ class CardSortUnlock extends Base
     }
 
     /**
+     * 計算「卡池生效後」的連續簽到天數（截至今天；今天未簽到則從昨天往前算）
+     * 只統計 check_date >= 卡池創建日期（上架當天）的簽到記錄，上架當天簽到即算第 1 天；
+     * 中途斷簽則從最近一段連續簽到重新計算。
+     * @param int $userId
+     * @param string $startDate 卡池創建/上架日期（Y-m-d）
+     * @param int $maxDays 需要計算的最大天數（0 = 預設 60 天）
+     * @return int
+     */
+    public static function consecutiveCheckInDaysSince($userId, $startDate, $maxDays = 0)
+    {
+        $userId = (int)$userId;
+        $startDate = substr((string)$startDate, 0, 10);
+        if ($userId <= 0 || $startDate === '' || !self::hasTableCached('check_in')) {
+            return 0;
+        }
+        // 卡池尚未生效（創建日期在今天之後）時不計入任何簽到
+        if ($startDate > date('Y-m-d')) {
+            return 0;
+        }
+        $limit = $maxDays > 0 ? $maxDays + 1 : 60;
+        $dates = DB::table('check_in')
+            ->where('user_id', $userId)
+            ->where('check_date', '>=', $startDate)
+            ->where('check_date', '<=', date('Y-m-d'))
+            ->orderBy('check_date', 'desc')
+            ->limit($limit)
+            ->pluck('check_date')
+            ->all();
+        if (empty($dates)) {
+            return 0;
+        }
+        // 起算日距今超過查詢上限時，無法確認是否連續，按 0 處理（避免誤判達標）
+        $daysSinceStart = (int)floor((strtotime(date('Y-m-d')) - strtotime($startDate)) / 86400) + 1;
+        if ($maxDays > 0 && $daysSinceStart > $limit) {
+            return 0;
+        }
+        $dateSet = [];
+        foreach ($dates as $date) {
+            $dateSet[substr((string)$date, 0, 10)] = true;
+        }
+        $cursor = date('Y-m-d');
+        if (!isset($dateSet[$cursor])) {
+            $cursor = date('Y-m-d', strtotime('-1 day'));
+        }
+        $streak = 0;
+        while (isset($dateSet[$cursor]) && $cursor >= $startDate) {
+            $streak++;
+            $cursor = date('Y-m-d', strtotime($cursor . ' -1 day'));
+        }
+        return $streak;
+    }
+
+    /**
+     * 卡池的簽到起算日期（卡池創建/首次上架時間，取日期部分）
+     * @param array|object $sort card_sort 行（需含 created_at）
+     * @return string Y-m-d，取不到時返回空字串
+     */
+    public static function checkinStartDate($sort)
+    {
+        $createdAt = null;
+        if (is_array($sort)) {
+            $createdAt = $sort['created_at'] ?? null;
+        } elseif (is_object($sort)) {
+            $createdAt = $sort->created_at ?? null;
+        }
+        if (empty($createdAt)) {
+            return '';
+        }
+        return substr((string)$createdAt, 0, 10);
+    }
+
+    /**
      * 已透過連續簽到永久解鎖的卡池
      * @param int $userId
      * @return array card_sort_id => true
@@ -302,9 +378,10 @@ class CardSortUnlock extends Base
      * 構建用戶當日解鎖進度上下文
      * @param int $userId
      * @param int $maxCheckinDays 卡池中最大的連續簽到要求天數
+     * @param array $checkinStartDates card_sort_id => 卡池創建日期（Y-m-d），用於按卡池起算連續簽到
      * @return array
      */
-    public static function buildContext($userId, $maxCheckinDays = 0)
+    public static function buildContext($userId, $maxCheckinDays = 0, array $checkinStartDates = [])
     {
         $userId = (int)$userId;
         return [
@@ -313,6 +390,7 @@ class CardSortUnlock extends Base
             'daily_consume'    => self::dailyConsumeSum($userId),
             'wallet_balance'   => self::walletBalance($userId),
             'checkin_days'     => self::consecutiveCheckInDays($userId, $maxCheckinDays),
+            'checkin_start_dates' => $checkinStartDates,
             'checkin_unlocked' => self::unlockedCheckinSortIds($userId),
             'now_min'          => (int)date('G') * 60 + (int)date('i'),
         ];
@@ -382,11 +460,18 @@ class CardSortUnlock extends Base
             }
         }
 
-        // 連續簽到（達標後永久解鎖）
+        // 連續簽到（達標後永久解鎖）：從卡池創建/上架當天起算，歷史簽到不計入
         $requiredDays = (int)$get('unlock_checkin_days', 0);
         if ($requiredDays > 0) {
             $sid = (int)$get('card_sort_id', 0);
-            $days = (int)$context['checkin_days'];
+            $startDates = isset($context['checkin_start_dates']) && is_array($context['checkin_start_dates'])
+                ? $context['checkin_start_dates'] : [];
+            if (array_key_exists($sid, $startDates)) {
+                $startDate = $startDates[$sid];
+            } else {
+                $startDate = self::checkinStartDate($sort);
+            }
+            $days = self::consecutiveCheckInDaysSince($context['user_id'] ?? 0, $startDate, $requiredDays);
             $unlocked = !empty($context['checkin_unlocked'][$sid]) || $days >= $requiredDays;
             $conditions[] = [
                 'type'     => 'checkin',
@@ -442,6 +527,9 @@ class CardSortUnlock extends Base
                 $columns[] = $column;
             }
         }
+        if (self::hasColumnCached('card_sort', 'created_at')) {
+            $columns[] = 'created_at';
+        }
         if (count($columns) <= 1) {
             return $empty;
         }
@@ -449,7 +537,11 @@ class CardSortUnlock extends Base
         if (empty($row)) {
             return $empty;
         }
-        $context = self::buildContext($userId, (int)($row->unlock_checkin_days ?? 0));
+        $startDates = [];
+        if (isset($row->created_at)) {
+            $startDates[$cardSortId] = self::checkinStartDate($row);
+        }
+        $context = self::buildContext($userId, (int)($row->unlock_checkin_days ?? 0), $startDates);
         return self::evaluateSort($row, $context);
     }
 
@@ -466,25 +558,30 @@ class CardSortUnlock extends Base
         if ($userId <= 0 || !self::hasUnlockColumns() || !self::hasTableCached('card_sort_unlock_log')) {
             return $result;
         }
+        $columns = ['card_sort_id', 'unlock_checkin_days'];
+        if (self::hasColumnCached('card_sort', 'created_at')) {
+            $columns[] = 'created_at';
+        }
         $rows = DB::table('card_sort')
             ->where('status', '<>', -1)
             ->where('unlock_checkin_days', '>', 0)
-            ->select(['card_sort_id', 'unlock_checkin_days'])
+            ->select($columns)
             ->get();
         if ($rows->isEmpty()) {
             return $result;
         }
-        $maxDays = 0;
-        foreach ($rows as $row) {
-            $maxDays = max($maxDays, (int)$row->unlock_checkin_days);
-        }
-        $streak = self::consecutiveCheckInDays($userId, $maxDays);
         $unlocked = self::unlockedCheckinSortIds($userId);
         $now = date('Y-m-d H:i:s');
         foreach ($rows as $row) {
             $sid = (int)$row->card_sort_id;
             $days = (int)$row->unlock_checkin_days;
-            if ($days <= 0 || $streak < $days || !empty($unlocked[$sid])) {
+            if ($days <= 0 || !empty($unlocked[$sid])) {
+                continue;
+            }
+            // 從該卡池創建/上架當天起算連續簽到天數，歷史簽到不計入
+            $startDate = self::checkinStartDate($row);
+            $streak = self::consecutiveCheckInDaysSince($userId, $startDate, $days);
+            if ($streak < $days) {
                 continue;
             }
             $inserted = DB::table('card_sort_unlock_log')->insertOrIgnore([

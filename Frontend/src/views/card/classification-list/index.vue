@@ -169,7 +169,7 @@
           </el-descriptions-item>
           <el-descriptions-item label="連續簽到解鎖天數">
             <span v-if="Number(limitRow.unlock_checkin_days) <= 0" class="limit-none">不啟用</span>
-            <span v-else>連續簽到 {{ limitRow.unlock_checkin_days }} 天（達標後永久解鎖）</span>
+            <span v-else>上架後連續簽到 {{ limitRow.unlock_checkin_days }} 天（達標後永久解鎖）</span>
           </el-descriptions-item>
           <el-descriptions-item label="每日可抽時間段">
             <span v-if="!limitRow.unlock_time_ranges" class="limit-none">不限制</span>
@@ -974,7 +974,7 @@ export default {
       if (recharge > 0) list.push(`每日充值滿 ${recharge}`)
       if (consume > 0) list.push(`每日消費滿 ${consume}`)
       if (balance > 0) list.push(`餘額滿 ${balance}`)
-      if (days > 0) list.push(`連續簽到 ${days} 天`)
+      if (days > 0) list.push(`上架後連續簽到 ${days} 天`)
       if (row.unlock_time_ranges) list.push(`每日 ${row.unlock_time_ranges}`)
       return list
     },

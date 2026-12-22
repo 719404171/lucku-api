@@ -35,7 +35,8 @@ class DailyBonusLogController extends \App\Http\Controllers\Controller
                 'users.user_phone',
                 'users.user_status'
             )
-            ->whereIn('w.wallet_explain', ['每日登錄送金幣', '每日登錄送鑽石']);
+            ->whereIn('w.wallet_explain', ['每日登錄送金幣', '每日登錄送鑽石'])
+            ->with('user');
 
         // 搜索：用戶ID / 用戶名 / 郵箱
         if (!empty($data['multi'])) {

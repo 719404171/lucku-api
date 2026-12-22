@@ -894,10 +894,12 @@ class CardSort extends Base
             // 卡池解鎖條件：批量計算當前用戶當日進度，未達標的卡池在 App 端置灰並提示
             $unlockRows = CardSortUnlock::rowsForSortIds($sortIds);
             $maxCheckinDays = 0;
+            $checkinStartDates = [];
             foreach ($unlockRows as $unlockRow) {
                 $maxCheckinDays = max($maxCheckinDays, (int)($unlockRow->unlock_checkin_days ?? 0));
+                $checkinStartDates[(int)$unlockRow->card_sort_id] = CardSortUnlock::checkinStartDate($unlockRow);
             }
-            $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays);
+            $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays, $checkinStartDates);
 
             foreach($results['data'] as $k => $v){
                 $sid = $v['card_sort_id'];
@@ -1504,10 +1506,12 @@ class CardSort extends Base
             // 卡池解鎖條件：批量計算當前用戶當日進度
             $unlockRows = CardSortUnlock::rowsForSortIds($sortIds);
             $maxCheckinDays = 0;
+            $checkinStartDates = [];
             foreach ($unlockRows as $unlockRow) {
                 $maxCheckinDays = max($maxCheckinDays, (int)($unlockRow->unlock_checkin_days ?? 0));
+                $checkinStartDates[(int)$unlockRow->card_sort_id] = CardSortUnlock::checkinStartDate($unlockRow);
             }
-            $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays);
+            $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays, $checkinStartDates);
 
             // 標籤順序（獎勵大到小）與每個標籤單獨的中獎動畫（口徑與 /api/getCardsBySort 一致）
             $tagInfoMap = DB::table('card_sort')
