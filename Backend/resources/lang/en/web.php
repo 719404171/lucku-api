@@ -37,6 +37,7 @@ return [
     'set_fail' => 'Setup failed ！！',
     'param_error' => 'Parameter error ！！',
     'draw_need_locked_preset' => 'Please save and lock the draw preset for this pack before enabling the draw entry ！！',
+    'draw_enable_update_fail' => 'Failed to update the draw entry. Please make sure database migrations have been run and try again ！！',
     'param_missing' => 'Missing parameters ！！',
     'login_success' => 'login successfully！！',
     'login_error' => 'Incorrect username or password！！',

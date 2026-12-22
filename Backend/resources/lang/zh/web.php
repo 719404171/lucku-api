@@ -37,6 +37,7 @@ return [
     'set_fail' => '设置失败 ！！',
     'param_error' => '参数错误 ！！',
     'draw_need_locked_preset' => '请先在「抽卡预设」中保存并锁定该卡池的预设，才能开启抽卡入口 ！！',
+    'draw_enable_update_fail' => '更新抽卡入口失败，请确认数据库迁移已执行后重试 ！！',
     'param_missing' => '缺少参数 ！！',
     'login_success' => '登录成功！！',
     'login_error' => '用户名或密码错误！！',

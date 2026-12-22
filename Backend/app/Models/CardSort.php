@@ -355,19 +355,28 @@ class CardSort extends Base
             'draw_enable' => $enable,
             'updated_at'  => self::getDate(),
         ];
-        // 原本未開啟（關閉或未設置）的卡池本次開啟才重開，需清掉舊的簽到永久解鎖記錄
-        $wasDisabled = (int)$this->where('card_sort_id', $cardSortId)->value('draw_enable') !== 1;
-        // 記錄抽卡入口開啟時間：連續簽到解鎖從開啟當天起算
-        if ($enable === 1 && self::hasColumnCached('card_sort', 'draw_enable_time')) {
+        if ($enable === 1) {
+            // 抽卡入口每次開啟都記錄開啟時間：連續簽到解鎖從開啟當天起算
+            // 不再用 hasColumnCached 靜默跳過，字段缺失時直接報錯暴露漏遷移問題
             $update['draw_enable_time'] = self::getDate();
         }
-        $this->where('card_sort_id', $cardSortId)->update($update);
-        // 重新開啟抽卡入口時清除該卡池的連續簽到永久解鎖記錄，需從本次開啟當天重新簽到
-        if ($enable === 1 && $wasDisabled && self::hasTableCached('card_sort_unlock_log')) {
-            DB::table('card_sort_unlock_log')
-                ->where('card_sort_id', $cardSortId)
-                ->where('unlock_type', CardSortUnlock::UNLOCK_TYPE_CHECKIN)
-                ->delete();
+        DB::beginTransaction();
+        try {
+            // 原本未開啟（關閉或未設置）的卡池本次屬於重新開啟，需清掉舊的簽到永久解鎖記錄
+            $wasDisabled = (int)$this->where('card_sort_id', $cardSortId)->value('draw_enable') !== 1;
+            $this->where('card_sort_id', $cardSortId)->update($update);
+            // 重新開啟時刪除該卡池所有用戶的連續簽到永久解鎖記錄，需從本次開啟當天重新簽到
+            // 不依賴 hasTableCached 判斷，表缺失時由異常暴露並回滾
+            if ($wasDisabled) {
+                DB::table('card_sort_unlock_log')
+                    ->where('card_sort_id', $cardSortId)
+                    ->where('unlock_type', CardSortUnlock::UNLOCK_TYPE_CHECKIN)
+                    ->delete();
+            }
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return $this->error(__('web.draw_enable_update_fail'));
         }
         return $this->success(__('web.success'), ['card_sort_id' => $cardSortId, 'draw_enable' => $enable]);
     }
@@ -412,38 +421,50 @@ class CardSort extends Base
         if ($enable === 1) {
             // 僅開啟「已鎖定且啟用抽卡預設」的卡池，其餘跳過並回報數量
             $lockedSortIds = $this->getLockedPresetSortIds();
+            $skipped = $this->where('status', '<>', -1)->whereNotIn('card_sort_id', $lockedSortIds)->count();
+            if (empty($lockedSortIds)) {
+                return $this->success(__('web.success'), ['draw_enable' => 1, 'affected' => 0, 'skipped' => $skipped]);
+            }
             $now = self::getDate();
             $update = [
                 'draw_enable' => 1,
                 'updated_at'  => $now,
             ];
-            if (self::hasColumnCached('card_sort', 'draw_enable_time')) {
-                // 批量開啟：僅「之前關閉」的卡池寫入本次開啟時間，連續簽到從本次開啟當天起算
+            DB::beginTransaction();
+            try {
+                // 批量開啟前先取出「之前關閉」的卡池：只有這些屬於重新開啟，寫入本次開啟時間並清簽到解鎖記錄
                 $reopenedSortIds = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
-                    ->where('draw_enable', 0)
+                    ->where(function ($query) {
+                        $query->where('draw_enable', 0)->orWhereNull('draw_enable');
+                    })
                     ->pluck('card_sort_id')
                     ->map(function ($v) { return (int)$v; })
                     ->all();
-                $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
-                    ->where('draw_enable', 0)
-                    ->update(array_merge($update, ['draw_enable_time' => $now]));
+                // 重新開啟的卡池：寫入 draw_enable_time（字段缺失時直接報錯暴露漏遷移）
+                $affected = 0;
+                if (!empty($reopenedSortIds)) {
+                    $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $reopenedSortIds)
+                        ->update(array_merge($update, ['draw_enable_time' => $now]));
+                }
                 // 原本已開啟的卡池不重置 draw_enable_time，保留原起算時間
-                $affected += $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
-                    ->where(function ($query) {
-                        $query->where('draw_enable', '<>', 0)->orWhereNull('draw_enable');
-                    })
-                    ->update($update);
+                $alreadyEnabledIds = array_values(array_diff($lockedSortIds, $reopenedSortIds));
+                if (!empty($alreadyEnabledIds)) {
+                    $affected += $this->where('status', '<>', -1)->whereIn('card_sort_id', $alreadyEnabledIds)
+                        ->update($update);
+                }
                 // 批量重新開啟的卡池清除連續簽到永久解鎖記錄，需從本次開啟當天重新簽到
-                if (!empty($reopenedSortIds) && self::hasTableCached('card_sort_unlock_log')) {
+                // 不依賴 hasTableCached 判斷，表缺失時由異常暴露並回滾
+                if (!empty($reopenedSortIds)) {
                     DB::table('card_sort_unlock_log')
                         ->whereIn('card_sort_id', $reopenedSortIds)
                         ->where('unlock_type', CardSortUnlock::UNLOCK_TYPE_CHECKIN)
                         ->delete();
                 }
-            } else {
-                $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)->update($update);
+                DB::commit();
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                return $this->error(__('web.draw_enable_update_fail'));
             }
-            $skipped = $this->where('status', '<>', -1)->whereNotIn('card_sort_id', $lockedSortIds)->count();
             return $this->success(__('web.success'), ['draw_enable' => 1, 'affected' => $affected, 'skipped' => $skipped]);
         }
 
