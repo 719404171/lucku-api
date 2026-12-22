@@ -464,6 +464,7 @@ export default {
     offline: '离线',
     phone: '用户电话',
     register_time: '注册时间',
+    invite_code: '专属邀请码',
     birthday: '生日',
     career: '职业',
     hobby: '爱好',

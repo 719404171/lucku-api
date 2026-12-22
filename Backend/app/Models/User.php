@@ -26,6 +26,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Controllers\Api\BaseController;
 use App\Models\UserWalletRecord;
+use App\Services\InvitationService;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 /**
  * App\Models\User
@@ -141,15 +142,32 @@ class User extends Base
         $order = isset($data['order']) && in_array(strtolower($data['order']), ['asc', 'desc']) ? $data['order'] : 'desc';
 
         // 获取用户列表数据（带搜索条件）
+        // 后台用户列表需要展示专属邀请码（模型默认 hidden，需要显式显示）
         $userList = $this->where($where)
             ->where($searchQuery)
             ->offset($page)->limit($limit)
             ->orderBy($sort, $order)
-            ->get()->toArray();
+            ->get()->each(function ($user) {
+                $user->makeVisible('invite_code');
+            })->toArray();
         
         // 获取全局的在线用户列表（基于所有正常状态的用户，不包括禁用的用户）
         $globalOnlineUsers = $this->getGlobalOnlineUsers($data);
         
+        // 历史数据/后台新增用户可能缺少专属邀请码，展示时兜底补生成
+        if (Schema::hasColumn('users', 'invite_code')) {
+            foreach ($userList as &$userRow) {
+                if (empty($userRow['invite_code']) && !empty($userRow['user_id'])) {
+                    try {
+                        $userRow['invite_code'] = InvitationService::ensureUserInviteCode((int)$userRow['user_id']) ?: '';
+                    } catch (\Throwable $e) {
+                        $userRow['invite_code'] = '';
+                    }
+                }
+            }
+            unset($userRow);
+        }
+
         // 为列表中的用户设置在线状态（基于全局在线列表）
         $userList = $this->getUserListWithOnlineStatus($userList, $globalOnlineUsers);
         
@@ -429,6 +447,7 @@ class User extends Base
         $user->user_sex = $data["user_sex"];
         $user->area_code = $data["area_code"];
         $user->user_name = $data["user_name"];
+        $user->invite_code = InvitationService::generateUserInviteCode();
         $user->user_coin = $data["user_coin"];
         $user->user_integral_all = $data["user_coin"];
         $user->user_balance = $data["user_balance"];

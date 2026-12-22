@@ -467,7 +467,8 @@ export default {
     loginType4: 'Email (Unverified)',
     verify_status: 'Verify Status',
     verified: 'Verified',
-    unverified: 'Unverified'
+    unverified: 'Unverified',
+    invite_code: 'Invite Code'
   },
   store: {
     title: 'Store settings',

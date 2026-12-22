@@ -47,6 +47,10 @@
         <span v-if="row.user_email">{{row.user_email}}</span>
         <span v-else style="color:#ccc">—</span>
       </template>
+      <template #invite_code="{row}">
+        <span v-if="row.invite_code" style="font-family:monospace;font-weight:600;">{{row.invite_code}}</span>
+        <span v-else style="color:#ccc">—</span>
+      </template>
       <template #user_status="{row}">
         <el-tag v-if="row.user_status === 1" type="success">已通过</el-tag>
         <el-tag v-else-if="row.user_status === 0" type="warning">未验证</el-tag>
@@ -108,6 +112,7 @@ export default {
         user_sex: 'user.sex',
         user_phone: 'user.phone',
         user_email: 'common.email',
+        invite_code: 'user.invite_code',
         login_type: 'user.register_type',
         user_status: 'user.verify_status',
         created_at: 'user.register_time',
