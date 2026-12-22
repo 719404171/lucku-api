@@ -61,9 +61,12 @@ class CardSortUnlock extends Base
         if (count($columns) <= 1) {
             return [];
         }
-        // 連續簽到按卡池抽卡入口開啟時間起算，需要 draw_enable_time
+        // 連續簽到按卡池抽卡入口開啟時間起算，需要 draw_enable_time / created_at
         if (self::hasColumnCached('card_sort', 'draw_enable_time')) {
             $columns[] = 'draw_enable_time';
+        }
+        if (self::hasColumnCached('card_sort', 'created_at')) {
+            $columns[] = 'created_at';
         }
         $map = [];
         $rows = DB::table('card_sort')

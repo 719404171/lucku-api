@@ -361,7 +361,6 @@ class CardSort extends Base
         }
         $this->where('card_sort_id', $cardSortId)->update($update);
         return $this->success(__('web.success'), ['card_sort_id' => $cardSortId, 'draw_enable' => $enable]);
-        return $this->success(__('web.success'), ['card_sort_id' => $cardSortId, 'draw_enable' => $enable]);
     }
 
     /**
@@ -404,15 +403,25 @@ class CardSort extends Base
         if ($enable === 1) {
             // 僅開啟「已鎖定且啟用抽卡預設」的卡池，其餘跳過並回報數量
             $lockedSortIds = $this->getLockedPresetSortIds();
+            $now = self::getDate();
             $update = [
                 'draw_enable' => 1,
-                'updated_at'  => self::getDate(),
+                'updated_at'  => $now,
             ];
-            // 記錄抽卡入口開啟時間：連續簽到解鎖從開啟當天起算
             if (self::hasColumnCached('card_sort', 'draw_enable_time')) {
-                $update['draw_enable_time'] = self::getDate();
+                // 批量開啟：僅「之前關閉」的卡池寫入本次開啟時間，連續簽到從本次開啟當天起算
+                $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
+                    ->where('draw_enable', 0)
+                    ->update(array_merge($update, ['draw_enable_time' => $now]));
+                // 原本已開啟的卡池不重置 draw_enable_time，保留原起算時間
+                $affected += $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)
+                    ->where(function ($query) {
+                        $query->where('draw_enable', '<>', 0)->orWhereNull('draw_enable');
+                    })
+                    ->update($update);
+            } else {
+                $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)->update($update);
             }
-            $affected = $this->where('status', '<>', -1)->whereIn('card_sort_id', $lockedSortIds)->update($update);
             $skipped = $this->where('status', '<>', -1)->whereNotIn('card_sort_id', $lockedSortIds)->count();
             return $this->success(__('web.success'), ['draw_enable' => 1, 'affected' => $affected, 'skipped' => $skipped]);
         }
