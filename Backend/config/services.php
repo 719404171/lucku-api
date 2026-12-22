@@ -34,6 +34,7 @@ return [
         'base_address' =>  env('APP_ADDRESS'),     //公司地址
         'base_logo' =>  env('APP_LOGO'),     //公司logo
         'draw_enable' => env('DRAW_ENABLE', true),     //抽卡入口開關：false 時 confirmDrawOrder 直接拒絕
+        'invite_base_url' => env('INVITE_BASE_URL', 'https://www.luckutcg.com/'),     //主站邀請鏈接基礎地址
 
     ],
 /***********************************************************************************************/

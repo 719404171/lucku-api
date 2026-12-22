@@ -253,6 +253,11 @@ export const batchGenerateInvitationCode = data => request({ url: '/batchGenerat
 export const deleteInvitationCode = data => request({ url: '/deleteInvitationCodeWeb', method: 'post', data })
 const reqInvitationCode = data => request({ url: '/getInvitationCodeListWeb', method: 'post', data })
 
+/** 专属邀请相关 */
+export const getInviteSetting = () => request({ url: '/getInviteSettingWeb', method: 'post' })
+export const editInviteSetting = data => request({ url: '/editInviteSettingWeb', method: 'post', data })
+const reqInviteLog = data => request({ url: '/getInviteLogListWeb', method: 'post', data })
+
 const reqExchange = data => request({ url: '/getExchangeListWeb', method: 'post', data })
 
 /** 系统推送相关 */
@@ -554,6 +559,7 @@ export default {
   reqDrawAudit,
   reqDrawBill,
   reqInvitationCodeLog,
+  reqInviteLog,
   reqEmailSendLog,
   reqDailyBonusLog,
   reqDiamondExchangeLog,

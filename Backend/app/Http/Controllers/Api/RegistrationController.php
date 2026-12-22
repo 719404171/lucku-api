@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Schema;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Api\BaseController;
+use App\Services\InvitationService;
 
 class RegistrationController extends Controller{
 
@@ -196,6 +197,7 @@ class RegistrationController extends Controller{
                     $user->user_number =time().rand(100000,999999);
                     // 二維碼改為響應返回後異步生成並上傳，避免 OSS 上傳阻塞註冊接口
                     $user->user_code = null;
+                    $user->invite_code = InvitationService::generateUserInviteCode();
                     $user->user_status = 1;
                     $user->login_type = 1;
                     $user->register_ip = $ip;
@@ -285,6 +287,18 @@ class RegistrationController extends Controller{
             return $this->error(__('api.email_domain_not_allowed'));
         }
 
+        // === 專屬邀請碼（僅郵箱註冊支持）===
+        $inviteCodeInput = trim((string)$request->post('invite_code', ''));
+        $inviteCheck = null;
+        if ($inviteCodeInput !== '') {
+            $invitePhone = trim((string)$request->post('user_phone', ''));
+            $inviteAreaCode = trim((string)$request->post('area_code', '852')) ?: '852';
+            $inviteCheck = InvitationService::validateForRegister($inviteCodeInput, $userEmail, $invitePhone, $inviteAreaCode);
+            if (!$inviteCheck['ok']) {
+                return $this->error(__('api.' . $inviteCheck['error']));
+            }
+        }
+
         // 同一郵箱的註冊請求串行化，避免「查重 → 寫入」之間被並發插入
         $lock = null;
         try {
@@ -304,6 +318,19 @@ class RegistrationController extends Controller{
                 $isBanned = !empty($existing->ban_until) || !empty($existing->ban_reason);
                 if ((int)$existing->user_status !== 0 || $isBanned) {
                     return $this->error(__('api.email_exist'));
+                }
+
+                // 未驗證帳號若尚未綁定邀請人，且本次帶了有效邀請碼，補綁定（待郵箱驗證通過後發獎）
+                if (!empty($inviteCheck) && $inviteCheck['ok'] && empty($existing->inviter_id)) {
+                    try {
+                        if (empty($existing->invite_code)) {
+                            $existing->invite_code = InvitationService::generateUserInviteCode();
+                            $existing->save();
+                        }
+                        InvitationService::bindInvitee($existing, $inviteCheck['inviter'], $inviteCheck['settings'], $ip);
+                    } catch (\Throwable $e) {
+                        // 綁定失敗不影響重發驗證郵件
+                    }
                 }
 
                 // 已註冊但未驗證：不新建帳號，同一郵箱 60 秒內只重發一次，避免郵件轟炸
@@ -336,6 +363,11 @@ class RegistrationController extends Controller{
                 $user->user_name = empty($request->post("user_name")) ? $AppName.rand(1,3).time() : $request->post("user_name");
                 $user->user_number = time().rand(100000,999999);
                 $user->user_code = $this->getQRCode($user->user_number);
+                $user->invite_code = InvitationService::generateUserInviteCode();
+                if (!empty($inviteCheck) && $inviteCheck['ok']) {
+                    $user->inviter_id = (int)$inviteCheck['inviter']->user_id;
+                    $user->invited_at = date('Y-m-d H:i:s');
+                }
                 // === 根據開關決定是否需要驗證 ===
                 // 開啟 (email_verify_required=1) → user_status=0，驗證後才變 1
                 // 關閉 (email_verify_required=0) → user_status=1，直接可用
@@ -349,10 +381,17 @@ class RegistrationController extends Controller{
                 $user->finally_at = date('Y-m-d H:i:s');
                 $res = $user->save();
                 if ($res) {
+                    $invitationLogId = null;
+                    if (!empty($inviteCheck) && $inviteCheck['ok']) {
+                        $invitationLogId = InvitationService::bindInvitee($user, $inviteCheck['inviter'], $inviteCheck['settings'], $ip);
+                    }
                     // === 只有開啟驗證時才發驗證郵件 ===
                     if ($this->isEmailVerifyRequired()) {
                         $this->sendEmailVerifyMail($userEmail);
                         Cache::put('register:email:sent:' . md5(strtolower($userEmail)), 1, 60);
+                    } elseif ($invitationLogId) {
+                        // 關閉郵箱驗證時，註冊成功即發邀請獎勵
+                        InvitationService::rewardLog($invitationLogId);
                     }
 
                     $this->bumpIpRegisterRate($ip); // 成功註冊才累加
@@ -438,6 +477,14 @@ class RegistrationController extends Controller{
         }
 
         if (empty($pendingIds)) {
+            // 已驗證帳號：補發之前可能失敗的待發放邀請獎勵（冪等）
+            foreach ($emailUsers as $emailUser) {
+                if ((int)$emailUser->user_status === 1
+                    && empty($emailUser->ban_until)
+                    && empty($emailUser->ban_reason)) {
+                    InvitationService::rewardPendingForInvitee((int)$emailUser->user_id);
+                }
+            }
             $html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>郵箱已驗證</title><style>body{font-family:Arial,Helvetica,sans-serif;background:#f6f7fb;margin:0;padding:0} .wrap{max-width:520px;margin:12vh auto 0;background:#fff;border-radius:12px;padding:28px 22px;box-shadow:0 6px 24px rgba(0,0,0,.08)} h1{margin:0 0 8px;font-size:22px;color:#1f2937} p{margin:0;color:#4b5563;line-height:1.6} .hint{margin-top:14px;font-size:13px;color:#6b7280}</style></head><body><div class="wrap"><h1>郵箱已驗證</h1><p>你的郵箱已完成驗證，無需重複操作。</p><p class="hint">'.$appName.'</p></div></body></html>';
             return response($html, 200)->header('Content-Type', 'text/html; charset=UTF-8');
         }
@@ -475,6 +522,8 @@ class RegistrationController extends Controller{
             // 有效性快取 5 分鐘，驗證通過後必須清掉才能立即登錄
             foreach ($pendingIds as $pendingId) {
                 Cache::forget('user:active:'.$pendingId);
+                // 郵箱驗證通過後發放邀請人獎勵（冪等）
+                InvitationService::rewardPendingForInvitee((int)$pendingId);
             }
             DB::table('password_reset_tokens')->where('email', $userEmail)->delete();
             $html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>郵箱驗證成功</title><style>body{font-family:Arial,Helvetica,sans-serif;background:#f6f7fb;margin:0;padding:0} .wrap{max-width:520px;margin:12vh auto 0;background:#fff;border-radius:12px;padding:28px 22px;box-shadow:0 6px 24px rgba(0,0,0,.08)} h1{margin:0 0 8px;font-size:22px;color:#1f2937} p{margin:0;color:#4b5563;line-height:1.6} .hint{margin-top:14px;font-size:13px;color:#6b7280}</style></head><body><div class="wrap"><h1>郵箱驗證成功</h1><p>你的郵箱已完成驗證，現在可以返回網站使用郵箱登錄。</p><p class="hint">'.$appName.'</p></div></body></html>';

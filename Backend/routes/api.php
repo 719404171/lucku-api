@@ -199,6 +199,13 @@ Route::post("/invitationCodeVerify", "Api\RegistrationController@invitationCodeV
 Route::post("/useInvitationCode", "Api\RegistrationController@useInvitationCode")->middleware(['checkLogin', 'prevent.duplicate:5']); // 使用邀請碼（每人每碼一次，可被多人使用）
 
 /*
+ *個人專屬邀請碼相關接口
+ */
+Route::post("/verifyInviteCode", "Api\UserInvitationController@verifyInviteCode")->middleware(['throttle:60,1']); // 校驗專屬邀請碼（註冊頁）
+Route::post("/getMyInviteInfo", "Api\UserInvitationController@getMyInviteInfo")->middleware('checkLogin'); // 我的邀請信息（僅本人）
+Route::post("/getMyInviteList", "Api\UserInvitationController@getMyInviteList")->middleware('checkLogin'); // 我的邀請記錄
+
+/*
  *用戶錢包相關接口
  */
 Route::post("/getUserWallet", "Api\UserWalletRecordController@getUserWallet")->middleware('checkLogin'); // 獲取用戶錢包明細

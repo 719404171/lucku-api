@@ -3557,6 +3557,92 @@ export const invitationCodeLog = {
   ]
 }
 
+/** 记录查询-专属邀请记录 */
+export const inviteLog = {
+  attr: {
+    'label-position': 'top',
+  },
+  formItems: [
+    {
+      attr: {
+        label: 'inviteLog.inviterKeyword',
+        prop: 'inviter_keyword'
+      },
+      value: '',
+      name: 'BaseInput',
+      item: {
+        attr: {
+          placeholder: 'common.enter',
+          clearable: true
+        }
+      }
+    },
+    {
+      attr: {
+        label: 'inviteLog.inviteeKeyword',
+        prop: 'invitee_keyword'
+      },
+      value: '',
+      name: 'BaseInput',
+      item: {
+        attr: {
+          placeholder: 'common.enter',
+          clearable: true
+        }
+      }
+    },
+    {
+      attr: {
+        label: 'inviteLog.code',
+        prop: 'invite_code'
+      },
+      value: '',
+      name: 'BaseInput',
+      item: {
+        attr: {
+          placeholder: 'common.enter',
+          clearable: true
+        }
+      }
+    },
+    {
+      attr: {
+        label: 'inviteLog.status',
+        prop: 'status'
+      },
+      value: '',
+      name: 'BaseSelect',
+      item: {
+        attr: {
+          placeholder: 'common.selectPh',
+          clearable: true
+        },
+        options: [
+          { label: 'inviteLog.st0', value: 0 },
+          { label: 'inviteLog.st1', value: 1 },
+          { label: 'inviteLog.st2', value: 2 }
+        ]
+      }
+    },
+    {
+      attr: {
+        prop: 'time',
+        label: 'inviteLog.time'
+      },
+      value: [],
+      name: 'BaseDatePicker',
+      item: {
+        attr: {
+          type: 'datetimerange',
+          'value-format': 'yyyy-MM-dd HH:mm:ss',
+          'start-placeholder': 'common.start',
+          'end-placeholder': 'common.end'
+        }
+      }
+    }
+  ]
+}
+
 /** 记录查询-金币兑换记录 */
 export const diamondExchangeLog = {
   attr: {

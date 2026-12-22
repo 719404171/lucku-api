@@ -245,6 +245,10 @@ Route::group(['middleware'=>['RefreshToken','AdminOperation']],function (){    /
     Route::post("batchGenerateInvitationCodeWeb", "Admin\InvitationCodeController@batchGenerateWeb");//批量生成邀請碼
     Route::post("deleteInvitationCodeWeb", "Admin\InvitationCodeController@deleteWeb");//刪除邀請碼
     Route::post("getInvitationCodeUsageLogListWeb", "Admin\InvitationCodeController@getUsageLogListWeb");//邀請碼使用記錄
+    /***************************************** 專屬邀請管理 **************************************************************/
+    Route::post("getInviteSettingWeb", "Admin\UserInvitationController@getInviteSettingWeb");//獲取專屬邀請設置
+    Route::post("editInviteSettingWeb", "Admin\UserInvitationController@editInviteSettingWeb");//保存專屬邀請設置
+    Route::post("getInviteLogListWeb", "Admin\UserInvitationController@getInviteLogListWeb");//專屬邀請記錄列表
     Route::post("getDiamondExchangeLogListWeb", "Admin\DiamondExchangeLogController@getListWeb");//金幣兌換記錄
     /***************************************** 記錄查詢 **************************************************************/
     Route::post("getRechargeLogListWeb", "Admin\PaymentRechargeLogController@getRechargeLogListWeb");//獲取用戶充值記錄

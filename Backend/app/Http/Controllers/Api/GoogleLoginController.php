@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
+use App\Services\InvitationService;
 
 class GoogleLoginController extends Controller{
 
@@ -71,6 +72,7 @@ class GoogleLoginController extends Controller{
                         $user->user_number =time().rand(100000,999999);
                         // 二維碼改為響應返回後異步生成並上傳，避免 OSS 上傳阻塞登錄接口
                         $user->user_code = null;
+                        $user->invite_code = InvitationService::generateUserInviteCode();
                         $user->user_status = 1;
                         $user->login_type = 3;
                         $user->user_avatar = $user_avatar;

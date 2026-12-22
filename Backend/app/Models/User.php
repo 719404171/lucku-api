@@ -36,7 +36,7 @@ class User extends Base
 
     protected $table = 'users';           //定义用户表名称
     protected $primaryKey = "user_id";          //定义用户表主键
-    protected $hidden = ['user_password'];      //不返回用戶密碼
+    protected $hidden = ['user_password', 'invite_code', 'inviter_id', 'invited_at'];      //不返回用戶密碼/邀請碼
 
     use Notifiable,HasApiTokens,Billable;
 
