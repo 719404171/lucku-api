@@ -34,6 +34,11 @@ return [
     'allowed_origins' => [
         'https://www.luckutcg.com',
         'https://txigtohsgukshu.luckutcg.com',
+        // 本地管理后台开发调试
+        'http://localhost:9528',
+        'http://localhost:9529',
+        'http://127.0.0.1:9528',
+        'http://127.0.0.1:9529',
     ],
 
     'allowed_origins_patterns' => [],
