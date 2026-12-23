@@ -71,7 +71,7 @@ class Role extends Base{
             if(!empty($data['role_name'])){
                 $query->where($language.'role_name','like','%' . $data['role_name'] . '%');
             }
-        })->count();
+        })->where($where)->count();
         return $datas;
     }
 
@@ -167,18 +167,21 @@ class Role extends Base{
             }
             $roleMenuUpdate = true;
             $powerMenuUpdate = true;
+            // update() 返回受影响行数，status 未变化时返回 0，不能用返回值判断失败
             for($i=0;$i<count($menu);$i++){
                 $menuData['status'] = $menu[$i]['status'];
-                $roleMenu = RoleMenu::where('role_id',$role['role_id'])->where('menu_id',$menu[$i]['menu_id'])->update($menuData);
-                if(!$roleMenu){
+                try{
+                    RoleMenu::where('role_id',$role['role_id'])->where('menu_id',$menu[$i]['menu_id'])->update($menuData);
+                }catch(\Throwable $e){
                     $roleMenuUpdate = false;
                     break;
                 }
             }
             for($j=0;$j<count($power);$j++){
                 $powerData['status'] = $power[$j]['status'];
-                $powerMenu = PowerMenu::where('role_id',$role['role_id'])->where('menu_id',$power[$j]['menu_id'])->where('power_id',$power[$j]['power_id'])->update($powerData);
-                if(!$powerMenu){
+                try{
+                    PowerMenu::where('role_id',$role['role_id'])->where('menu_id',$power[$j]['menu_id'])->where('power_id',$power[$j]['power_id'])->update($powerData);
+                }catch(\Throwable $e){
                     $powerMenuUpdate = false;
                     break;
                 }
