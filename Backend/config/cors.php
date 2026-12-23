@@ -32,14 +32,19 @@ return [
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     'allowed_origins' => [
+        // 线上
         'https://www.luckutcg.com',
         'https://txigtohsgukshu.luckutcg.com',
+        //测试服务器
+        'https://lluckuapi.bscdhk.com',
+        'https://lucku.bscdhk.com',
         // 本地管理后台开发调试
         'http://localhost:9528',
         'http://localhost:9529',
         'http://127.0.0.1:9528',
         'http://127.0.0.1:9529',
         'http://localhost:5173',
+        'http://127.0.0.1:5173',
     ],
 
     'allowed_origins_patterns' => [],
