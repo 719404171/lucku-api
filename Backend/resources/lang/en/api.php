@@ -113,5 +113,6 @@ return [
     'email_processing' => 'このメールアドレスは登録処理中です。しばらくしてからお試しください!!',
     'email_unverified_wait' => '確認メールを送信しました。60秒後に再度お試しください!!',
     'email_unverified_resend' => 'このメールアドレスは登録済みですが未認証です。確認メールを再送しました!!',
-    'register_processing' => 'この電話番号は登録処理中です。しばらくしてからお試しください!!'
+    'register_processing' => 'この電話番号は登録処理中です。しばらくしてからお試しください!!',
+    'lock_pool_occupied' => ':nickname が抽選中です、あと :remain 分!!'
 ];

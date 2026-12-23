@@ -112,5 +112,6 @@ return [
     'email_processing' => '該郵箱註冊處理中，請稍後再試！！',
     'email_unverified_wait' => '驗證郵件已發送，請 60 秒後再試！！',
     'email_unverified_resend' => '該郵箱已註冊但未驗證，已重新發送驗證郵件！！',
-    'register_processing' => '該手機號註冊處理中，請稍後再試！！'
+    'register_processing' => '該手機號註冊處理中，請稍後再試！！',
+    'lock_pool_occupied' => ':nickname 正在抽取中，剩 :remain 分鐘！！'
 ];

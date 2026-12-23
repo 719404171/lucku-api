@@ -503,6 +503,11 @@ class Card extends Base
         if (isset($sortInfo->draw_enable) && (int)$sortInfo->draw_enable !== 1) {
             return $this->error(__('api.draw_disabled'));
         }
+        // 私人鎖池校驗：鎖池開啟且卡池被其他用戶鎖中時攔截（鎖主自己仍走後續每日/會員/簽到等限制）
+        $lockCheck = CardSortLock::checkCanDraw($userId, $cardSortId);
+        if (empty($lockCheck['ok'])) {
+            return $this->error($lockCheck['msg']);
+        }
         // 卡池解鎖條件（每日充值/消費、錢包餘額、連續簽到、每日時間段）：多條件同時配置時需全部滿足
         $unlockCheck = CardSortUnlock::check($userId, $cardSortId);
         if (empty($unlockCheck['ok'])) {
@@ -808,6 +813,9 @@ class Card extends Base
                 'created_at'        => $now,
                 'updated_at'        => $now
             ]);
+
+            // 私人鎖池觸發：本筆扣款成功後統計滾動窗口消費累計，達門檻且該卡池無未過期鎖 → 寫鎖
+            CardSortLock::tryLockInTx($userId, $cardSortId);
 
             DB::commit();
             // 獎勵卡已在事務內扣庫存並寫入 log，合併進返回數組 + 回填 draw_task_id
@@ -1739,6 +1747,24 @@ class Card extends Base
         $results['unlock_msg'] = $unlockEval['ok'] ? '' : $unlockEval['msg'];
         $results['unlock_conditions'] = $unlockEval['conditions'];
 
+        // 私人鎖池狀態（lock_status）與排行榜（ranking）：開關關閉時返回固定空結構
+        $lockCfg = CardSortLock::settings();
+        $lockStatus = CardSortLock::buildLockStatus((int)$data['card_sort_id'], [], $unlockUserId);
+        $ranking = [];
+        if ($lockCfg['enabled'] || $lockCfg['ranking_enabled']) {
+            $sortIdInt = (int)$data['card_sort_id'];
+            if ($lockCfg['enabled']) {
+                $locks = CardSortLock::activeLocks([$sortIdInt]);
+                $lockStatus = CardSortLock::buildLockStatus($sortIdInt, $locks, $unlockUserId);
+            }
+            if ($lockCfg['ranking_enabled']) {
+                $rankings = CardSortLock::rankings([$sortIdInt], $lockCfg['window_minutes']);
+                $ranking = CardSortLock::buildRanking($sortIdInt, $rankings);
+            }
+        }
+        $results['lock_status'] = $lockStatus;
+        $results['ranking'] = $ranking;
+
         // 每用戶抽取張數上限 + 剩餘張數，口徑與 confirmDrawOrder 保持一致（按卡牌張數統計）：
         // 全局上限與會員等級上限同時生效時取較小值；否則優惠卡包 -> user_promo_draw(上限1)；其餘無限制(-1)
         $sortLimit = $hasDrawLimitCol && $cardSortInfo ? max(0, (int)($cardSortInfo->draw_limit_per_user ?? 0)) : 0;
@@ -1937,6 +1963,10 @@ class Card extends Base
             $maxDrawCount = 0;
         }
         if ((int)$results['unlock_ok'] === 0) {
+            $maxDrawCount = 0;
+        }
+        // 鎖池被其他用戶鎖中時不可抽（鎖主正常）
+        if (!empty($results['lock_status']['locked']) && empty($results['lock_status']['is_owner'])) {
             $maxDrawCount = 0;
         }
         $results['max_draw_count'] = max(0, $maxDrawCount);

@@ -36,7 +36,7 @@ return [
         'https://www.luckutcg.com',
         'https://txigtohsgukshu.luckutcg.com',
         //测试服务器
-        'https://lluckuapi.bscdhk.com',
+        'https://luckuadmin.bscdhk.com',
         'https://lucku.bscdhk.com',
         // 本地管理后台开发调试
         'http://localhost:9528',

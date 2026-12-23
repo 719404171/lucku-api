@@ -250,6 +250,10 @@ Route::group(['middleware'=>['RefreshToken','AdminOperation']],function (){    /
     Route::post("editInviteSettingWeb", "Admin\UserInvitationController@editInviteSettingWeb");//保存專屬邀請設置
     Route::post("getInviteLogListWeb", "Admin\UserInvitationController@getInviteLogListWeb");//專屬邀請記錄列表
     Route::post("getDiamondExchangeLogListWeb", "Admin\DiamondExchangeLogController@getListWeb");//金幣兌換記錄
+    /***************************************** 抽卡鎖池與排行榜 **************************************************************/
+    Route::post("getCardLockSettingWeb", "Admin\CardSortLockController@getLockSettingWeb");//獲取抽卡鎖池與排行榜設置
+    Route::post("editCardLockSettingWeb", "Admin\CardSortLockController@editLockSettingWeb");//保存抽卡鎖池與排行榜設置
+    Route::post("getCardLockListWeb", "Admin\CardSortLockController@getCurrentLockListWeb");//當前被鎖卡池列表
     /***************************************** 記錄查詢 **************************************************************/
     Route::post("getRechargeLogListWeb", "Admin\PaymentRechargeLogController@getRechargeLogListWeb");//獲取用戶充值記錄
     Route::post("getDrawTaskListWeb", "Admin\CardDrawRecordController@getDrawTaskListWeb");//獲取抽卡批次記錄

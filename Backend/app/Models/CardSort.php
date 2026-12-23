@@ -963,6 +963,18 @@ class CardSort extends Base
             }
             $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays, $checkinStartDates);
 
+            // 私人鎖池與排行榜：依開關批量取（關閉時返回空結構 / 空數組）
+            $listUserId = (int)($data['user_id'] ?? 0);
+            $lockCfg = CardSortLock::settings();
+            $activeLocks = [];
+            if ($lockCfg['enabled']) {
+                $activeLocks = CardSortLock::activeLocks($sortIds);
+            }
+            $rankingsBySort = [];
+            if ($lockCfg['ranking_enabled']) {
+                $rankingsBySort = CardSortLock::rankings($sortIds, $lockCfg['window_minutes']);
+            }
+
             foreach($results['data'] as $k => $v){
                 $sid = $v['card_sort_id'];
                 $stockRow = $stockSums[$sid] ?? null;
@@ -1063,6 +1075,13 @@ class CardSort extends Base
                 if (!$unlockEval['ok']) {
                     $maxDrawCount = 0;
                 }
+                // 私人鎖池狀態與排行榜（開關關閉時返回固定空結構 / 空數組）
+                $lockStatus = CardSortLock::buildLockStatus((int)$sid, $activeLocks, $listUserId);
+                if (!empty($lockStatus['locked']) && empty($lockStatus['is_owner'])) {
+                    $maxDrawCount = 0;
+                }
+                $results['data'][$k]['lock_status'] = $lockStatus;
+                $results['data'][$k]['ranking'] = CardSortLock::buildRanking((int)$sid, $rankingsBySort);
                 $results['data'][$k]['max_draw_count'] = max(0, $maxDrawCount);
                 // 額外獎勵規則（每 N 張發一張獎勵卡）
                 $results['data'][$k]['bonus_rules'] = $bonusRulesBySort[$sid] ?? [];
@@ -1575,7 +1594,20 @@ class CardSort extends Base
             }
             $unlockContext = CardSortUnlock::buildContext((int)($data['user_id'] ?? 0), $maxCheckinDays, $checkinStartDates);
 
+            // 私人鎖池與排行榜：依開關批量取（關閉時返回空結構 / 空數組）
+            $listUserId = (int)($data['user_id'] ?? 0);
+            $lockCfg = CardSortLock::settings();
+            $activeLocks = [];
+            if ($lockCfg['enabled']) {
+                $activeLocks = CardSortLock::activeLocks($sortIds);
+            }
+            $rankingsBySort = [];
+            if ($lockCfg['ranking_enabled']) {
+                $rankingsBySort = CardSortLock::rankings($sortIds, $lockCfg['window_minutes']);
+            }
+
             // 標籤順序（獎勵大到小）與每個標籤單獨的中獎動畫（口徑與 /api/getCardsBySort 一致）
+
             $tagInfoMap = DB::table('card_sort')
                 ->whereIn('card_sort_id', $sortIds)
                 ->select(['card_sort_id', 'card_tag_order', 'card_tag_animations'])
@@ -1690,6 +1722,13 @@ class CardSort extends Base
                 if (!$unlockEval['ok']) {
                     $maxDrawCount = 0;
                 }
+                // 私人鎖池狀態與排行榜（開關關閉時返回固定空結構 / 空數組）
+                $lockStatus = CardSortLock::buildLockStatus((int)$sid, $activeLocks, $listUserId);
+                if (!empty($lockStatus['locked']) && empty($lockStatus['is_owner'])) {
+                    $maxDrawCount = 0;
+                }
+                $results['data'][$k]['lock_status'] = $lockStatus;
+                $results['data'][$k]['ranking'] = CardSortLock::buildRanking((int)$sid, $rankingsBySort);
                 $results['data'][$k]['max_draw_count'] = max(0, $maxDrawCount);
                 // 標籤順序與每個標籤單獨的中獎動畫（未設置動畫的標籤用默認動畫 single/ten/hundred）
                 // 標籤順序需過濾「預設」（僅為分組，不參與獎勵大小判斷）
