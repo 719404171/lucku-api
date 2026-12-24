@@ -209,20 +209,28 @@ class Role extends Base{
         $roleMenuDelete = true;
         $powerMenuDelete = true;
         for($i=0;$i<count($role_id);$i++){
-            $hasAdmin = AdminRole::where('role_id',$role_id[$i])->select('admin_role_id')->first();
+            // 只统计未删的管理员（admins.status = -1 为已软删除，不再占用角色）
+            $hasAdmin = AdminRole::join('admins','admins.admin_id','=','admin_role.admin_id')
+                ->where('admin_role.role_id',$role_id[$i])
+                ->where('admins.status','<>',-1)
+                ->select('admin_role.admin_role_id')
+                ->first();
             if(empty($hasAdmin)){
                 $deleteRole = $this->where('role_id',$role_id[$i])->delete();//刪除角色
                 if(!$deleteRole){
                    $roleDelete = false;
                    break;
                 }
-                $deleteRoleMenu = RoleMenu::where('role_id',$role_id[$i])->delete();//刪除角色對應菜單
-                if(!$deleteRoleMenu){
+                // delete() 返回受影响行数，角色可能没有菜单/权限关联行，返回 0 不应视为失败
+                try{
+                    RoleMenu::where('role_id',$role_id[$i])->delete();//刪除角色對應菜單
+                }catch(\Throwable $e){
                     $roleMenuDelete = false;
                     break;
                 }
-                $deletePowerMenu = PowerMenu::where('role_id',$role_id[$i])->delete();//刪除角色對應權限
-                if(!$deletePowerMenu){
+                try{
+                    PowerMenu::where('role_id',$role_id[$i])->delete();//刪除角色對應權限
+                }catch(\Throwable $e){
                     $powerMenuDelete = false;
                     break;
                 }
