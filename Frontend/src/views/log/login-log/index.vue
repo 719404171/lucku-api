@@ -10,8 +10,19 @@
 
     <!--  -->
     <ProTable index border :is-loading="isLoading" :data="list" :page="page" :column="column" @page-change="onPageChange('LoginLog', $event)">
+      <template #login_status="{row}">
+        <el-tag :type="Number(row.login_status) === 1 ? 'success' : 'danger'">
+          {{ $t('log.' + (Number(row.login_status) === 1 ? 'success' : 'fail')) }}
+        </el-tag>
+      </template>
       <template #login_lng="{row}">{{row.login_lng}}, {{row.login_lat}}</template>
-      <template #login_nation="{row}">{{row.login_nation}}, {{row.login_city}}, {{row.login_region}}</template>
+      <template #login_nation="{row}">
+        <span v-if="row.login_nation || row.login_region || row.login_city">{{row.login_nation}}, {{row.login_city}}, {{row.login_region}}</span>
+        <el-tooltip v-else-if="row.login_status == 0 && row.login_msg" :content="row.login_msg" placement="top">
+          <span style="color:#909399;">{{ $t('log.reason') }}：{{ row.login_msg }}</span>
+        </el-tooltip>
+        <span v-else>--</span>
+      </template>
     </ProTable>
 
   </div>
@@ -28,6 +39,7 @@ export default {
       column: {
         login_admin_name: 'coupon.admin',
         login_ip: 'log.ip',
+        login_status: 'log.status',
         login_nation: 'log.location',
         login_lng: 'log.lal',
         created_at: 'log.time'
