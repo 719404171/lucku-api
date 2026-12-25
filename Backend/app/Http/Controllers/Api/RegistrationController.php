@@ -81,6 +81,8 @@ class RegistrationController extends Controller{
         'yahoo.com', 'yahoo.com.hk', 'yahoo.com.tw', 'yahoo.co.jp',
         // Outlook（含 live.com）
         'outlook.com', 'live.com',
+        // QQ 郵箱（含 foxmail）
+        'qq.com', 'foxmail.com',
     ];
 
     /**
