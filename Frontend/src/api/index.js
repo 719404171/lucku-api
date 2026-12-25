@@ -258,6 +258,11 @@ export const getInviteSetting = () => request({ url: '/getInviteSettingWeb', met
 export const editInviteSetting = data => request({ url: '/editInviteSettingWeb', method: 'post', data })
 const reqInviteLog = data => request({ url: '/getInviteLogListWeb', method: 'post', data })
 
+/** 抽卡锁池与排行榜 */
+export const getCardLockSetting = () => request({ url: '/getCardLockSettingWeb', method: 'post' })
+export const editCardLockSetting = data => request({ url: '/editCardLockSettingWeb', method: 'post', data })
+export const getCardLockList = () => request({ url: '/getCardLockListWeb', method: 'post' })
+
 const reqExchange = data => request({ url: '/getExchangeListWeb', method: 'post', data })
 
 /** 系统推送相关 */

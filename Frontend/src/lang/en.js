@@ -877,6 +877,25 @@ export default {
     save: 'Save',
     saveSuccess: 'Saved successfully'
   },
+  cardLock: {
+    title: 'Card Pool Lock & Ranking Settings',
+    tip: 'Lock Pool: when a user reaches the spending threshold within the rolling window on a pool, the pool locks automatically until expiry. Ranking: top 2 spenders in the window.',
+    lockPoolEnabled: 'Enable Lock Pool',
+    rankingEnabled: 'Enable Ranking',
+    threshold: 'Lock Threshold Amount',
+    windowMinutes: 'Rolling Window (minutes)',
+    unlockMinutes: 'Unlock Duration (minutes)',
+    save: 'Save',
+    saveSuccess: 'Saved successfully',
+    refreshLocks: 'Refresh Locks',
+    currentLocks: 'Currently Locked Pools',
+    sortName: 'Pool Name',
+    lockedUser: 'Owner Nickname',
+    userId: 'Owner ID',
+    lockedAt: 'Locked At',
+    unlockAt: 'Unlock At',
+    remainMinutes: 'Remaining (min)'
+  },
   inviteLog: {
     logId: 'Record ID',
     code: 'Invite Code',

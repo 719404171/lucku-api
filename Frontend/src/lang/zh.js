@@ -881,6 +881,25 @@ export default {
     save: '保存设置',
     saveSuccess: '保存成功'
   },
+  cardLock: {
+    title: '抽卡锁池与排行榜设置',
+    tip: '锁池：同一卡池同一用户滚动窗口内消费累计达门槛即自动锁池，到期自然失效；排行榜：窗口内该卡池消费 Top2。',
+    lockPoolEnabled: '启用锁池功能',
+    rankingEnabled: '启用排行榜功能',
+    threshold: '锁池门槛金额',
+    windowMinutes: '滚动窗口（分钟）',
+    unlockMinutes: '解锁时长（分钟）',
+    save: '保存设置',
+    saveSuccess: '保存成功',
+    refreshLocks: '刷新当前锁池',
+    currentLocks: '当前被锁卡池',
+    sortName: '卡池名称',
+    lockedUser: '锁主昵称',
+    userId: '锁主ID',
+    lockedAt: '锁池时间',
+    unlockAt: '解锁时间',
+    remainMinutes: '剩余(分钟)'
+  },
   inviteLog: {
     logId: '记录ID',
     code: '邀请码',
