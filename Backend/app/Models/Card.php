@@ -645,6 +645,14 @@ class Card extends Base
     {
         DB::beginTransaction();
         try {
+            // 私人鎖池校驗（事務內二次校準）：鎖外 checkCanDraw 與扣款之間存在極小窗口，
+            // 期間他人可能剛好達標寫鎖；此處再校驗一次，被鎖中則回滾本次扣款
+            $lockCheckTx = CardSortLock::checkCanDraw($userId, $cardSortId);
+            if (empty($lockCheckTx['ok'])) {
+                DB::rollBack();
+                return ['ok' => false, 'msg' => $lockCheckTx['msg']];
+            }
+
             // ---- 額外獎勵：卡池全局第 N 張觸發 ----
             // 與扣款/扣庫存同事務：drawn_total 自增與 bonus 發放一起成敗
             // 但獎勵卡庫存不足時跳過（不影響付費抽卡），只寫 log 記錄
