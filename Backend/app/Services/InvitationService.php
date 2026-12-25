@@ -104,9 +104,9 @@ class InvitationService
 
     public static function buildInviteLink(string $code): string
     {
-        $base = (string)config('services.basics.invite_base_url', 'https://www.luckutcg.com/');
+        $base = (string)config('services.basics.invite_base_url', 'https://www.luckutcg.com/#/auth');
         $base = rtrim($base, '/');
-        return $base . '/?invite=' . rawurlencode($code);
+        return $base . '?invite=' . rawurlencode($code);
     }
 
     /**
