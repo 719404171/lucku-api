@@ -90,7 +90,7 @@
 
 **APP 使用建议**
 
-- 注册页读取启动参数 / 深链 / 剪贴板中的 `invite` 参数（来自邀请链接 `https://www.luckutcg.com/?invite=CODE`）后，自动填入邀请码输入框。
+- 注册页读取启动参数 / 深链 / 剪贴板中的 `invite` 参数（来自邀请链接 `https://www.luckutcg.com/#/auth?invite=CODE`）后，自动填入邀请码输入框。
 - 邀请码输入框失焦或停止输入 300~500ms 后调用本接口校验，校验中可展示 loading，失败时在输入框下方展示 `msg`。
 - 限频：每 IP 约 60 次/分钟；不要每次按键都请求。
 - 本接口不传邮箱/手机，所以不会返回 `不能使用自己的邀请码`；该错误只会在 `registerEmail` 提交时出现。
@@ -199,7 +199,7 @@
   "msg": "獲取列表成功 ！！",
   "results": {
     "invite_code": "UAB3K9XYZ",
-    "invite_link": "https://www.luckutcg.com/?invite=UAB3K9XYZ",
+    "invite_link": "https://www.luckutcg.com/#/auth?invite=UAB3K9XYZ",
     "invited_count": 3,
     "rewarded_count": 2,
     "pending_count": 1,
@@ -217,7 +217,7 @@
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | invite_code | string | 当前用户自己的专属邀请码；仅本人通过本接口可见 |
-| invite_link | string | 完整邀请链接，格式为 `{邀请域名}/?invite={invite_code}`，默认 `https://www.luckutcg.com/?invite=CODE`；实际域名由后端配置决定，APP 不要硬编码域名 |
+| invite_link | string | 完整邀请链接，格式为 `{邀请域名}/#/auth?invite={invite_code}`，默认 `https://www.luckutcg.com/#/auth?invite=CODE`；实际域名由后端配置决定，APP 不要硬编码域名 |
 | invited_count | int | 累计邀请人数（不含已撤销记录） |
 | rewarded_count | int | 已发放奖励的邀请人数（`status = 1`） |
 | pending_count | int | 待发放奖励人数（`status = 0`，等待被邀请人完成邮箱验证） |
@@ -346,11 +346,11 @@
 后端返回的 `invite_link`：
 
 ```
-https://www.luckutcg.com/?invite=UAB3K9XYZ
+https://www.luckutcg.com/#/auth?invite=UAB3K9XYZ
 ```
 
-- 默认域名为 `https://www.luckutcg.com/`，可由后端环境变量 `INVITE_BASE_URL` 调整，APP 必须使用接口返回的 `invite_link`，不要自己拼接域名。
-- 邀请链接会先打开网站注册页；网站前端会读取 `invite` 查询参数并自动填入邀请码。
+- 默认域名为 `https://www.luckutcg.com/#/auth`，可由后端环境变量 `INVITE_BASE_URL` 调整，APP 必须使用接口返回的 `invite_link`，不要自己拼接域名。
+- 邀请链接会直接打开网站注册页（`#/auth`），而非网站首页；网站前端会读取 `invite` 查询参数并自动填入邀请码。
 - 如果 APP 也需要支持通过邀请链接/分享参数进入注册页，请同样读取 `invite` 参数并预填到邮箱注册页的 `invite_code` 输入框。
 
 ### 6.2 端到端流程
